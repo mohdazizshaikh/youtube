@@ -1,0 +1,1 @@
+PASS: 014 SQLite backup -> verified restore -> API readback preserves sport evidence, finance/quote and historical comparison records

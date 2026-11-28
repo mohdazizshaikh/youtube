@@ -1,0 +1,57 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_real_combined_mastered_motion ______________________
+
+inputs = (PosixPath('/tmp/pytest-of-root/pytest-1/test_real_combined_mastered_mo0/input'), {'format': 'SHORT', 'scenes': [{'eng...ab2b71c90afc9f60214722f043481bad84'}, PosixPath('/tmp/pytest-of-root/pytest-1/test_real_combined_mastered_mo0/bundle'))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_real_combined_mastered_mo0')
+
+    def test_real_combined_mastered_motion(inputs,tmp_path):
+        hi=Path(os.getenv('VIRALOS_CI_HINDI_FONT','/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf'))
+        en=Path(os.getenv('VIRALOS_CI_ENGLISH_FONT','/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf'))
+        if not hi.is_file() or not en.is_file() or not features.check_feature('raqm'):
+            if os.getenv('VIRALOS_REQUIRE_HINDI_PREVIEW')=='1':pytest.fail('required font/RAQM absent')
+            pytest.skip('owner fonts required')
+        fonts={'hindi':hi.read_bytes(),'english':en.read_bytes()}
+        pair,pin,master,out,m_pin=make_pair(inputs,tmp_path)
+>       before={l:pm.ps.inventory(out/l) for l in d.LANGS}
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mass_completion_motion.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+inputs = (PosixPath('/tmp/pytest-of-root/pytest-1/test_real_combined_mastered_mo0/input'), {'format': 'SHORT', 'scenes': [{'eng...ab2b71c90afc9f60214722f043481bad84'}, PosixPath('/tmp/pytest-of-root/pytest-1/test_real_combined_mastered_mo0/bundle'))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_real_combined_mastered_mo0')
+
+    def make_pair(inputs,tmp_path):
+        root,timing,caps,bundle=inputs
+        for row in timing["scenes"]:
+            for lang in pm.LANGS:
+                track=row[lang]
+                raw=tone(seconds=2,frequency=270+row["scene"]+(40 if lang=="english" else 0),
+                         amplitude=7000 if lang=="hindi" else 10000)
+                (root/track["file"]).write_bytes(raw)
+                track["sha256"]=bp.sha(raw)
+        caps["timing_request_sha256"]=bp.sha(json.dumps(timing).encode())
+        saved=save(inputs)
+        board=demo_spec("technology","SHORT").model_dump()
+        boards={"schema":bp.BOARD_SCHEMA,"bundle_manifest_sha256":saved["manifest_sha256"],
+                "scenes":[{"scene":i,"hindi":copy.deepcopy(board),"english":copy.deepcopy(board),
+                           "rights_attested":{"hindi":True,"english":True}} for i in (1,2)]}
+        raw=bp.json_bytes(boards)
+        pair=tmp_path/"master-parent"
+        built=bp.build(*args(inputs),bundle,saved["manifest_sha256"],raw,bp.sha(raw),pair)
+        obj=master_request()
+        obj["pair_sha256"]=built["pair_sha256"]
+        for lang in pm.LANGS:
+            obj["audio_request"]["tracks"][lang]["voice_sha256"]=pm.sha(
+                (pair/lang/"draft"/"narration.wav").read_bytes())
+        raw=pm.json_bytes(obj)
+        common=(pair,built["pair_sha256"],raw,pm.sha(raw))
+>       out=tmp_path/"mastered"
+                  ^
+E       NameError: name 'p' is not defined
+
+tests/test_mass_completion_motion.py:41: NameError
+=========================== short test summary info ============================
+FAILED tests/test_mass_completion_motion.py::test_real_combined_mastered_motion - NameError: name 'p' is not defined
+1 failed in 6.56s

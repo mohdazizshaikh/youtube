@@ -1,0 +1,27 @@
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 21%]
+........................................................................ [ 28%]
+........................................................................ [ 35%]
+........................................................................ [ 42%]
+........................................................................ [ 49%]
+........................................................................ [ 56%]
+........................................................................ [ 63%]
+........................................................................ [ 71%]
+........................................................................ [ 78%]
+........................................................................ [ 85%]
+................................
+============================= slowest 8 durations ==============================
+139.44s call     tests/test_phase15q.py::test_real_chart_pair
+86.01s call     tests/test_phase15k.py::test_real_pair
+45.29s call     tests/test_native_hindi_pilot.py::test_real_native_derivative[DEVANAGARI_RAQM_FLOW_DIAGRAMS]
+35.76s call     tests/test_mass_completion_builds.py::test_real_workflow_mastered_render
+23.14s call     tests/test_phase15h.py::test_native_recovery_and_review
+12.81s call     tests/test_bilingual_snapshot.py::test_pair_snapshot_roundtrip
+11.80s call     tests/test_native_hindi_pilot.py::test_real_native_derivative[DEVANAGARI_RAQM_TEXT_CARDS]
+7.45s call     tests/test_mass_completion_builds.py::test_real_workflow_bilingual_render
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+/mnt/data/viralos-work/app/m25_audio_conformance.py:94: KeyboardInterrupt
+(to show a full traceback on KeyboardInterrupt use --full-trace)
+896 passed in 419.38s (0:06:59)
+TEST_EXIT=2

@@ -1,0 +1,124 @@
+.................................EEEE.                                   [100%]
+==================================== ERRORS ====================================
+_____________________ ERROR at setup of test_v2_roundtrip ______________________
+
+local = (PosixPath('/tmp/pytest-of-root/pytest-0/test_v2_roundtrip0-sources'), PosixPath('/tmp/pytest-of-root/pytest-0/test_v2_roundtrip0-workflow'), '6ea48cda62f8ff536ee122f048b2be12ce8d90aef4ea6714702ef0c26a5e08f1')
+
+    @pytest.fixture
+    def mandatory(local):
+        source,workspace,_=local
+        obj=v2(w.pv.document(workspace/"plan.json"))
+        raw=w.json_bytes(obj)
+        dest=workspace.parent/"mandatory"
+>       w.initialize(source,dest,raw,w.sha(raw))
+
+tests/test_phase16d.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/production_workflow.py:125: in initialize
+    workspace=ps.new_dir(workspace,source)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/pilot_snapshot.py:38: in new_dir
+    require(not path.exists() and not path.is_symlink(), "DESTINATION_EXISTS")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = False, code = 'DESTINATION_EXISTS'
+
+    def require(condition, code):
+        if not condition:
+>           raise ValueError(code)
+E           ValueError: DESTINATION_EXISTS
+
+tools/pilot_run_verify.py:24: ValueError
+___________ ERROR at setup of test_optional_policy_cannot_weaken_v2 ____________
+
+local = (PosixPath('/tmp/pytest-of-root/pytest-0/test_optional_policy_cannot_we0-sources'), PosixPath('/tmp/pytest-of-root/pytest-0/test_optional_policy_cannot_we0-workflow'), '6ea48cda62f8ff536ee122f048b2be12ce8d90aef4ea6714702ef0c26a5e08f1')
+
+    @pytest.fixture
+    def mandatory(local):
+        source,workspace,_=local
+        obj=v2(w.pv.document(workspace/"plan.json"))
+        raw=w.json_bytes(obj)
+        dest=workspace.parent/"mandatory"
+>       w.initialize(source,dest,raw,w.sha(raw))
+
+tests/test_phase16d.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/production_workflow.py:125: in initialize
+    workspace=ps.new_dir(workspace,source)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/pilot_snapshot.py:38: in new_dir
+    require(not path.exists() and not path.is_symlink(), "DESTINATION_EXISTS")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = False, code = 'DESTINATION_EXISTS'
+
+    def require(condition, code):
+        if not condition:
+>           raise ValueError(code)
+E           ValueError: DESTINATION_EXISTS
+
+tools/pilot_run_verify.py:24: ValueError
+___________________ ERROR at setup of test_v2_policy_tamper ____________________
+
+local = (PosixPath('/tmp/pytest-of-root/pytest-0/test_v2_policy_tamper0-sources'), PosixPath('/tmp/pytest-of-root/pytest-0/test_v2_policy_tamper0-workflow'), '6ea48cda62f8ff536ee122f048b2be12ce8d90aef4ea6714702ef0c26a5e08f1')
+
+    @pytest.fixture
+    def mandatory(local):
+        source,workspace,_=local
+        obj=v2(w.pv.document(workspace/"plan.json"))
+        raw=w.json_bytes(obj)
+        dest=workspace.parent/"mandatory"
+>       w.initialize(source,dest,raw,w.sha(raw))
+
+tests/test_phase16d.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/production_workflow.py:125: in initialize
+    workspace=ps.new_dir(workspace,source)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/pilot_snapshot.py:38: in new_dir
+    require(not path.exists() and not path.is_symlink(), "DESTINATION_EXISTS")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = False, code = 'DESTINATION_EXISTS'
+
+    def require(condition, code):
+        if not condition:
+>           raise ValueError(code)
+E           ValueError: DESTINATION_EXISTS
+
+tools/pilot_run_verify.py:24: ValueError
+_________________ ERROR at setup of test_recovery_enforces_v2 __________________
+
+local = (PosixPath('/tmp/pytest-of-root/pytest-0/test_recovery_enforces_v20-sources'), PosixPath('/tmp/pytest-of-root/pytest-0/test_recovery_enforces_v20-workflow'), '6ea48cda62f8ff536ee122f048b2be12ce8d90aef4ea6714702ef0c26a5e08f1')
+
+    @pytest.fixture
+    def mandatory(local):
+        source,workspace,_=local
+        obj=v2(w.pv.document(workspace/"plan.json"))
+        raw=w.json_bytes(obj)
+        dest=workspace.parent/"mandatory"
+>       w.initialize(source,dest,raw,w.sha(raw))
+
+tests/test_phase16d.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/production_workflow.py:125: in initialize
+    workspace=ps.new_dir(workspace,source)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/pilot_snapshot.py:38: in new_dir
+    require(not path.exists() and not path.is_symlink(), "DESTINATION_EXISTS")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = False, code = 'DESTINATION_EXISTS'
+
+    def require(condition, code):
+        if not condition:
+>           raise ValueError(code)
+E           ValueError: DESTINATION_EXISTS
+
+tools/pilot_run_verify.py:24: ValueError
+=========================== short test summary info ============================
+ERROR tests/test_phase16d.py::test_v2_roundtrip - ValueError: DESTINATION_EXISTS
+ERROR tests/test_phase16d.py::test_optional_policy_cannot_weaken_v2 - ValueError: DESTINATION_EXISTS
+ERROR tests/test_phase16d.py::test_v2_policy_tamper - ValueError: DESTINATION_EXISTS
+ERROR tests/test_phase16d.py::test_recovery_enforces_v2 - ValueError: DESTINATION_EXISTS
+34 passed, 4 errors in 0.62s

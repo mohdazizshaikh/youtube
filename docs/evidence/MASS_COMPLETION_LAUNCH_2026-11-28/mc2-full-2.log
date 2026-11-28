@@ -1,0 +1,21 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 60%]
+........................................................................ [ 72%]
+........................................................................ [ 84%]
+........................................................................ [ 96%]
+..................                                                       [100%]
+============================= slowest 8 durations ==============================
+102.25s call     tests/test_phase15z.py::test_real_mastered_pair
+40.12s call     tests/test_mass_completion_builds.py::test_real_workflow_mastered_render
+39.92s call     tests/test_phase15i.py::test_interrupted_transaction
+8.15s call     tests/test_mass_completion_builds.py::test_real_workflow_bilingual_render
+4.01s call     tests/test_pilot_pipeline.py::test_real_cpu_pilot_snapshot_roundtrip
+2.58s call     tests/test_phase15x.py::test_real_dynamics
+2.16s call     tests/test_m22_m3_private.py::test_upload_restart_marks_in_flight_remote_unknown
+2.12s call     tests/test_m22_m3_private.py::test_real_review_export_and_stale_protection
+594 passed in 235.79s (0:03:55)
+
+TEST_EXIT=0

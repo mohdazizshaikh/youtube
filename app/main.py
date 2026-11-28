@@ -141,6 +141,7 @@ def create_project(b:ProjectIn):
     p=uid();topic=uid();plan=uid();t=now();key=sha(b.title.casefold())
     with db.transaction() as c:
         ch=must(db.one(c,'SELECT * FROM channels WHERE channel_id=?',(b.channel_id,)),'Channel not found')
+        if b.format not in json.loads(ch['content_formats_json']):raise HTTPException(409,'Format disabled by channel profile')
         existing=db.one(c,'SELECT topic_id FROM topics WHERE domain_id=? AND canonical_key=?',('sports',key))
         if existing: topic=existing['topic_id']
         else:c.execute('INSERT INTO topics(topic_id,domain_id,canonical_key,first_observed_at) VALUES (?,?,?,?)',(topic,'sports',key,t))
@@ -383,3 +384,13 @@ from .compute_capabilities import register_compute
 register_compute(app)
 from .audience_scene_audit import register_audience_scene_audit
 register_audience_scene_audit(app)
+
+from .launch_sport_evidence import register_sport_evidence
+register_sport_evidence(app)
+from .launch_finance import register_finance
+register_finance(app)
+from .launch_observations import register_observations
+register_observations(app)
+
+from .launch_channel_profile import register_channel_profile
+register_channel_profile(app)

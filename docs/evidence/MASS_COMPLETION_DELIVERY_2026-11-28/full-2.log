@@ -1,0 +1,21 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 60%]
+........................................................................ [ 72%]
+........................................................................ [ 84%]
+........................................................................ [ 96%]
+......................                                                   [100%]
+============================= slowest 8 durations ==============================
+119.48s call     tests/test_phase15z.py::test_real_mastered_pair
+46.13s call     tests/test_phase15i.py::test_interrupted_transaction
+45.17s call     tests/test_mass_completion_builds.py::test_real_workflow_mastered_render
+9.64s call     tests/test_mass_completion_builds.py::test_real_workflow_bilingual_render
+8.05s call     tests/test_bilingual_review_dashboard.py::test_real_dashboard
+4.47s call     tests/test_pilot_pipeline.py::test_real_cpu_pilot_snapshot_roundtrip
+2.76s call     tests/test_phase15x.py::test_real_dynamics
+2.59s call     tests/test_domain_review_queue.py::test_real_media_reaudit
+598 passed in 266.70s (0:04:26)
+
+TEST_EXIT=0

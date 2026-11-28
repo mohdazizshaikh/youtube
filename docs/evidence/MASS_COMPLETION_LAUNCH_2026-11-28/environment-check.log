@@ -1,0 +1,9 @@
+System: Linux-6.18.57-x86_64-with-glibc2.41
+Python: 3.13.5
+SQLite: 3.46.1
+ffmpeg: /usr/bin/ffmpeg
+ffprobe: /usr/bin/ffprobe
+piper: NOT INSTALLED
+ollama: NOT INSTALLED
+Python modules: READY
+Local CPU rendering prerequisites: present. End-to-end Windows hardware not yet verified.

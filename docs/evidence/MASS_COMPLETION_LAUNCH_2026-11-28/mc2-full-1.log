@@ -1,0 +1,22 @@
+........................................................................ [ 10%]
+........................................................................ [ 21%]
+........................................................................ [ 31%]
+........................................................................ [ 42%]
+........................................................................ [ 53%]
+........................................................................ [ 63%]
+........................................................................ [ 74%]
+........................................................................ [ 84%]
+........................................................................ [ 95%]
+..............................                                           [100%]
+============================= slowest 8 durations ==============================
+163.64s call     tests/test_phase15q.py::test_real_chart_pair
+27.65s call     tests/test_phase15h.py::test_native_recovery_and_review
+7.38s call     tests/test_bilingual_pilot.py::test_real_bilingual_pilot
+7.11s call     tests/test_bilingual_review_dashboard.py::test_real_dashboard
+6.23s call     tests/test_phase16a.py::test_real_workflow
+4.08s call     tests/test_phase15y.py::test_real_pair
+2.34s call     tests/test_domain_review_queue.py::test_real_media_reaudit
+2.34s call     tests/test_m25_bilingual_delivery.py::test_bilingual_cli_writes_append_only_hash_bound_report
+678 passed in 246.67s (0:04:06)
+
+TEST_EXIT=0

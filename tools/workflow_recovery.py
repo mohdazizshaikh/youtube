@@ -26,6 +26,7 @@ def candidate(source,workspace,plan_pin,checkpoint,snapshot_pin=None):
     marker=workspace/"ACTIVE_JOB.json"
     intent=w.intent_bytes(plan_pin,job,checkpoint)
     pv.require(pv.read(marker,pv.MAX_JSON)==intent,"INTENT_BINDING")
+    pv.require(job["kind"] not in w.BUILD_KINDS,"INTERRUPTED_RENDER_REQUIRES_MANUAL_INSPECTION")
     if job["kind"]=="PILOT_BACKUP":
         # The operator must supply the independently retained snapshot pin.
         # Never infer trust from a snapshot.json found after a crash.

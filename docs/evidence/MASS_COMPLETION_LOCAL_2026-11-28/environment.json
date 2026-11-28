@@ -1,0 +1,24 @@
+{
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "ffprobe": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+  "node": "v22.16.0",
+  "packages": {
+    "fastapi": "0.128.2",
+    "uvicorn": "0.48.0",
+    "pydantic": "2.13.5",
+    "pillow": "12.3.0",
+    "python-multipart": "0.0.29",
+    "pytest": "9.0.2",
+    "httpx": "0.28.1",
+    "fonttools": "4.63.0"
+  },
+  "raqm": true,
+  "source_archive_sha256": "6422c8eb7c06083139e181b88b850c20ec813f7b0e4fecea83c67b3b4e20b669",
+  "remote_manifest_git_blob": "93bde87ed3bed4961f72fcb4e5636815b586b401",
+  "hosted_python_target": "3.12",
+  "remote_source_commit": "1dcc43a3f0e270770757e257289d1a8ee8aee743",
+  "local_import_commit": "e0c880a7cdba858a9e4a5a56bc4c53cfd39bc60f",
+  "private_upload_enabled": false
+}

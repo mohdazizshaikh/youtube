@@ -19,12 +19,13 @@ from tools.bilingual_pilot import json_bytes
 PLAN="VIRALOS_LOCAL_PRODUCTION_WORKFLOW_V1"
 PLAN_V2="VIRALOS_LOCAL_PRODUCTION_WORKFLOW_V2"
 PAIR_KINDS={"BILINGUAL_AUDIT","MASTERED_PAIR_AUDIT"}
+BUILD_KINDS={"BILINGUAL_BUILD","MASTERED_PAIR_BUILD"}
 RECEIPT="VIRALOS_LOCAL_PRODUCTION_JOB_RECEIPT_V1"
 INTENT="VIRALOS_LOCAL_PRODUCTION_JOB_INTENT_V1"
 MAX_PLAN=128000
 MAX_JOBS=32
 KINDS={"PILOT_AUDIT","PILOT_BACKUP","SNAPSHOT_AUDIT","PILOT_RESTORE"}
-ARTIFACT_KINDS={"PILOT_BACKUP","PILOT_RESTORE"}
+ARTIFACT_KINDS={"PILOT_BACKUP","PILOT_RESTORE"}|BUILD_KINDS
 
 
 def leaf(value):
@@ -55,14 +56,17 @@ def validate(raw,plan_pin):
         name=leaf(row["id"])
         pv.require(name not in by,"DUPLICATE_JOB")
         kind=row["kind"]
-        allowed=KINDS|PAIR_KINDS if obj["schema"]==PLAN_V2 else KINDS
+        allowed=KINDS|PAIR_KINDS|BUILD_KINDS if obj["schema"]==PLAN_V2 else KINDS
         pv.require(type(kind) is str and kind in allowed,"JOB_KIND")
         deps=row["depends_on"]
         pv.require(type(deps) is list and len(deps)<MAX_JOBS,"DEPENDENCIES")
         for dep in deps:leaf(dep)
         pv.require(len(set(deps))==len(deps) and name not in deps,"DEPENDENCY_DUPLICATE")
         arg=row["input"]
-        if kind=="PILOT_AUDIT":
+        if kind in BUILD_KINDS:
+            from tools import workflow_build_adapters as builds
+            builds.validate(arg,kind,leaf,deps)
+        elif kind=="PILOT_AUDIT":
             pv.require(type(arg) is dict and set(arg)=={"run","manifest_sha256"},"AUDIT_INPUT")
             leaf(arg["run"])
             pv.pin(arg["manifest_sha256"])
@@ -86,7 +90,9 @@ def validate(raw,plan_pin):
             parent=by[row["input"]["job"]]
             pv.require(parent["kind"]=="BILINGUAL_AUDIT" and parent["input"]["run"]!=row["input"]["run"],
                        "MASTERED_DEPENDENCY_KIND")
-        elif row["kind"] not in {"PILOT_AUDIT","BILINGUAL_AUDIT"}:
+        elif row["kind"]=="MASTERED_PAIR_BUILD":
+            pv.require(by[row["input"]["job"]]["kind"]=="BILINGUAL_AUDIT","MASTERED_BUILD_DEPENDENCY")
+        elif row["kind"] not in {"PILOT_AUDIT","BILINGUAL_AUDIT","BILINGUAL_BUILD"}:
             parent=by[row["input"]["job"]]
             expected="PILOT_AUDIT" if row["kind"]=="PILOT_BACKUP" else "PILOT_BACKUP"
             pv.require(parent["kind"]==expected,"DEPENDENCY_KIND")
@@ -126,6 +132,9 @@ def initialize(source,workspace,raw,plan_pin):
     # Resolve all original run paths before writing anything. Never traverse
     # a user-specified multi-component path or a symlink/reparse leaf.
     for job in jobs:
+        if job["kind"] in BUILD_KINDS:
+            from tools import workflow_build_adapters as builds
+            builds.input_paths(source,job)
         if job["kind"] in {"PILOT_AUDIT"}|PAIR_KINDS:
             ps.local_dir(source/job["input"]["run"])
         if job["kind"]=="MASTERED_PAIR_AUDIT":
@@ -205,6 +214,9 @@ def receipt(plan_pin,index,job,previous,completed,report):
 
 def recheck(source,workspace,job,completed,stored=None):
     kind=job["kind"]
+    if kind in BUILD_KINDS:
+        from tools import workflow_build_adapters as builds
+        return builds.run(source,workspace,job,completed,stored)
     if kind=="PILOT_AUDIT":
         return audit(source,job)
     if kind in PAIR_KINDS:

@@ -1,0 +1,23 @@
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 27%]
+........................................................................ [ 37%]
+........................................................................ [ 46%]
+........................................................................ [ 55%]
+........................................................................ [ 64%]
+........................................................................ [ 74%]
+........................................................................ [ 83%]
+........................................................................ [ 92%]
+........................................................                 [100%]
+============================= slowest 8 durations ==============================
+118.43s call     tests/test_phase15k.py::test_real_pair
+56.42s call     tests/test_native_hindi_pilot.py::test_real_native_derivative[DEVANAGARI_RAQM_FLOW_DIAGRAMS]
+15.79s call     tests/test_bilingual_snapshot.py::test_pair_snapshot_roundtrip
+15.52s call     tests/test_native_hindi_pilot.py::test_real_native_derivative[DEVANAGARI_RAQM_TEXT_CARDS]
+10.03s call     tests/test_phase16b.py::test_real_restore_workflow
+8.49s call     tests/test_production_mix_pilot.py::test_real_production_mix[DUCK]
+8.15s call     tests/test_production_mix_pilot.py::test_real_production_mix[STATIC]
+2.72s call     tests/test_m22_m3_private.py::test_m26_editorial_attestation_reuses_real_final_fingerprint
+776 passed in 274.98s (0:04:34)
+
+TEST_EXIT=0

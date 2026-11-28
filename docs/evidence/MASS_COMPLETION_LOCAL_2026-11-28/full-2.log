@@ -1,0 +1,31 @@
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 21%]
+........................................................................ [ 28%]
+........................................................................ [ 36%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 57%]
+........................................................................ [ 65%]
+........................................................................ [ 72%]
+........................................................................ [ 79%]
+........................................................................ [ 86%]
+........................................................................ [ 94%]
+...........................................................              [100%]
+=============================== warnings summary ===============================
+tests/test_owner_backup_reconcile.py::test_malicious_zip_paths_symlinks_and_duplicate_rejected
+  /usr/lib/python3.13/zipfile/__init__.py:1642: UserWarning: Duplicate name: 'app/x.py'
+    return self._open_to_write(zinfo, force_zip64=force_zip64)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations ==============================
+95.41s call     tests/test_phase15z.py::test_real_mastered_pair
+36.53s call     tests/test_phase15i.py::test_interrupted_transaction
+9.58s call     tests/test_phase16b.py::test_real_restore_workflow
+7.81s call     tests/test_production_mix_pilot.py::test_real_production_mix[STATIC]
+7.65s call     tests/test_production_mix_pilot.py::test_real_production_mix[DUCK]
+6.24s call     tests/test_bilingual_review_dashboard.py::test_real_dashboard
+2.70s call     tests/test_phase15x.py::test_real_dynamics
+2.37s setup    tests/test_production_mix_pilot.py::test_real_production_mix[STATIC]
+995 passed, 1 warning in 208.67s (0:03:28)
+TEST_EXIT=0

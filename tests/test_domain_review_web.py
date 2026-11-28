@@ -109,6 +109,17 @@ def test_real_browser_api_media_audit(tmp_path):
         h={'X-Review-Session':re.search(r'name="review-session" content="([0-9a-f]{64})"',c.get('/').text).group(1)}
         url=f'/api/drafts/{pin}';assert c.post(url+'/register',headers=h).status_code==200
         data=c.get(url+'/packet',headers=h).json();assert c.get(url+'/video',headers=h).content==(draft/'draft.mp4').read_bytes()
+        import io, zipfile
+        exported=c.get(url+'/review-export',headers=h)
+        assert exported.status_code==200 and exported.headers['content-type']=='application/zip'
+        with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
+            receipt=json.loads(archive.read('export.json'))
+            assert receipt['purpose']=='PRIVATE_REVIEW_ONLY' and not receipt['publication_eligible']
+            assert receipt['queue_revision']==0
+            assert set(archive.namelist())==set(receipt['files_sha256'])|{'export.json'}
+            assert all(digest(archive.read(name))==pin for name,pin in receipt['files_sha256'].items())
+            assert archive.read('draft.mp4')==(draft/'draft.mp4').read_bytes()
         (draft/'captions.vtt').write_text('changed',encoding='utf8')
+        assert c.get(url+'/review-export',headers=h).status_code==409
         assert c.post(url+'/submit',headers=h,json={'revision':0,'review':data['review']}).status_code==409
         assert q.status(db)['drafts'][0]['revision']==0

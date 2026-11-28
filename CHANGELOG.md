@@ -1,3 +1,22 @@
+# 2026-11-28 — consolidated delivery integration (local, unpublished)
+
+- Owner-attested offline manual handoff from exact current review; no uploader authority.
+- Verified native/chart motion and mastered audio combined delivery with new independent review packets.
+- Revisioned channel profile editing, identity lock and project format enforcement.
+- Partitioned regression evidence covers 2076 IDs, with explicit affected-file rerun after profile edits; no single final-tree full-suite claim. Prior evidence and all canonical requirements retained. 55 packages remain open; 18 integration-advanced partial. No remote push or CI.
+
+# 2026-11-28 — consolidated Launch integration (local, unpublished)
+
+Prior 2008-test checkpoint remainder 117 passed, completing the disjoint prior inventory. Current consolidated application source: 2037/2037 pytest tests passed in three disjoint local groups (678/594/765; one warning), 55 targeted integration tests, real CPU Studio smoke and 014 record backup/restore passed. Actual Chromium localhost navigation blocked by environment policy; Python 3.12/physical Windows and external/human acceptance remain open. Four new functional paths (Cricket/NFL arithmetic with source-linked claim integration, finance/hardware quote, saved observed analytics comparison). No remote push or CI. All 55 candidate packages retained (13 integration-advanced partial, 32 existing partial, 3 inventory required, 7 external blocked); no broad package accepted. See docs/MASS_COMPLETION_LAUNCH_INTEGRATION.md and docs/evidence/MASS_COMPLETION_LAUNCH_2026-11-28/REPORT.md.
+
+# 2026-11-28 — Mass Completion local checkpoint (unpublished)
+
+- Verified source ZIP against 877 original manifest entries and independent remote manifest blob SHA. Imported local Git history (not original upstream history).
+- Fixed reproduced Phase 16D shared test fixture destination collision; no production guard relaxation.
+- Added actual V2 CPU bilingual and mastered production dispatch, bounded artifact admission and fresh receipt verification. Interrupted writes require manual inspection.
+- Integrated mastered bilingual review dashboard, independent-write review transaction, stopped backup and restore. Added guarded private review ZIP handoff to existing domain console. No upload intent or release promotion.
+- Preserved 55 candidate packages, canonical requirements, Phase 13–16 trackers and previous integrity manifest. Local test evidence retained. Full product acceptance still pending. No GitHub push or CI run.
+
 # Phase 16D — plan-bound resource policy and bilingual audit adapters (2026-11-26)
 
 - Recorded fully verified 16B hosted CI and 16C Windows result.
@@ -297,3 +316,5 @@
 ## 2026-11-23 — M2.4 and M3.2 reconstruction increment
 
 See `docs/M24_M32_ENGINEERING_HANDOFF.md` and prior Git commit. Earlier 12 November source and package snapshots remain archived in `recovery/original-artifacts/`.
+
+Mass Completion full local regression attempt: 1891/2008 collected tests passed across disjoint groups; 117 without final result after intentional session-limit interruption. Targeted integrations passed; no full-suite green claim or remote publication. See local evidence REPORT.md.

@@ -136,10 +136,14 @@ def estimate(source,workspace,jobs,completed):
             total+=size(meta["files"])
         elif kind=="PILOT_RESTORE":
             total+=size(ps.inventory(ps.local_dir(workspace/"artifacts"/job["id"])))
+        elif kind in w.BUILD_KINDS:
+            total+=completed[job["id"]][1]["artifact_bytes"]+OVERHEAD
     next_bytes=0
     if len(completed)<len(jobs):
         job=jobs[len(completed)]
-        if job["kind"]=="PILOT_BACKUP":
+        if job["kind"] in w.BUILD_KINDS:
+            next_bytes=job["input"]["artifact_budget_mib"]*MIB
+        elif job["kind"]=="PILOT_BACKUP":
             parent=completed[job["input"]["job"]][1]
             records=ps.inventory(ps.local_dir(source/parent["run"]))
             pv.require(pv.canonical(records)==parent["inventory_sha256"],"RESOURCE_SOURCE_CHANGED")

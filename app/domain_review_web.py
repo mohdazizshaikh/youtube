@@ -1,13 +1,15 @@
 """Opt-in, loopback-only review console; no publication or arbitrary path API."""
 from __future__ import annotations
 import json
+import io
+import zipfile
 import secrets
 from pathlib import Path
 from threading import Lock
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
-from . import domain_review_queue as queue
+from . import domain_review_queue as queue, domain_manual_handoff as handoff
 from .domain_draft_review import review_packet, template, _canonical
 from .domain_draft_video import digest
 from .local_http_guard import check_browser_request
@@ -131,7 +133,7 @@ def create_app(db: Path, entries: dict):
             packet = review_packet(draft,assets,pin)
             if _canonical(packet) != row['packet_sha256'] or packet['video_sha256'] != row['video_sha256']:
                 raise ValueError('changed packet')
-            return {'packet':packet,'review':template(packet),'revision':row['revision'],'publication_eligible':False}
+            return {'packet':packet,'review':template(packet),'revision':row['revision'],'state':row['state'],'publication_eligible':False}
         return operation(work)
 
     @app.get('/api/drafts/{pin}/video')
@@ -149,6 +151,70 @@ def create_app(db: Path, entries: dict):
                 raise ValueError('video pin mismatch')
             return Response(raw,media_type='video/mp4')
         return operation(work)
+
+    @app.get('/api/drafts/{pin}/review-export')
+    def review_export(pin: str):
+        """Offline review handoff only, deliberately separate from publish exports."""
+        draft, assets = paths(pin)
+        def work():
+            row = registered(pin)
+            packet = review_packet(draft, assets, pin)
+            if _canonical(packet) != row['packet_sha256'] or packet['video_sha256'] != row['video_sha256']:
+                raise ValueError('changed packet')
+            def read_pinned(name, expected, limit):
+                path = draft/name
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError('invalid export input')
+                with path.open('rb') as f:
+                    raw = f.read(limit+1)
+                if not raw or len(raw)>limit or digest(raw)!=expected:
+                    raise ValueError('export input pin mismatch')
+                return raw
+            manifest_raw = read_pinned('manifest.json', pin, MAX_BODY)
+            manifest = json.loads(manifest_raw)
+            files = {'manifest.json':manifest_raw,
+                     'draft.mp4':read_pinned('draft.mp4', row['video_sha256'], MAX_VIDEO),
+                     'captions.vtt':read_pinned('captions.vtt', manifest['files_sha256']['captions.vtt'], MAX_BODY),
+                     'plan.json':read_pinned('plan.json', manifest['files_sha256']['plan.json'], 256000)}
+            def encode(obj):return (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2)+'\n').encode('utf8')
+            files['review_packet.json']=encode(packet)
+            files['review_template.json']=encode(template(packet))
+            if registered(pin)!=row:
+                raise ValueError('review revision changed')
+            receipt={'schema':'VIRALOS_PRIVATE_DOMAIN_REVIEW_EXPORT_V1',
+                     'manifest_sha256':pin,'video_sha256':row['video_sha256'],
+                     'queue_revision':row['revision'],'queue_state':row['state'],
+                     'synthetic_demo':packet['synthetic_demo'],
+                     'files_sha256':{name:digest(raw) for name,raw in files.items()},
+                     'publication_eligible':False,'human_review_verified':False,
+                     'purpose':'PRIVATE_REVIEW_ONLY'}
+            files['export.json']=encode(receipt)
+            result=io.BytesIO()
+            # Already compressed MP4; avoid needless CPU recompression.
+            with zipfile.ZipFile(result,'w',compression=zipfile.ZIP_STORED) as archive:
+                for name,raw in files.items():archive.writestr(name,raw)
+            return Response(result.getvalue(),media_type='application/zip',headers={
+                'Content-Disposition':f'attachment; filename="ViralOS-review-{pin[:12]}.zip"'})
+        return operation(work)
+
+    @app.post('/api/drafts/{pin}/manual-handoff')
+    async def manual_handoff(pin: str, request: Request):
+        draft, assets = paths(pin)
+        if request.headers.get('content-type','').split(';')[0].strip().lower()!='application/json':
+            raise HTTPException(415,'JSON required')
+        raw=bytearray()
+        async for chunk in request.stream():
+            if len(raw)+len(chunk)>MAX_BODY:raise HTTPException(413,'Handoff exceeds size limit')
+            raw.extend(chunk)
+        try:
+            body=json.loads(raw)
+        except (ValueError,UnicodeError,RecursionError):
+            raise HTTPException(400,'Invalid handoff envelope') from None
+        def work():
+            result=handoff.build(db,draft,assets,pin,body)
+            return Response(result,media_type='application/zip',headers={
+                'Content-Disposition':f'attachment; filename="ViralOS-manual-{pin[:12]}.zip"'})
+        return await run_in_threadpool(operation,work)
 
     @app.post('/api/drafts/{pin}/submit')
     async def submit(pin: str, request: Request):

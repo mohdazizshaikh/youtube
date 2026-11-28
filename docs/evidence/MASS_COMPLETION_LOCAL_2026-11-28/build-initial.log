@@ -1,0 +1,30 @@
+.......EE                                                                [100%]
+==================================== ERRORS ====================================
+_____________ ERROR at setup of test_build_failure_does_not_retry ______________
+file /mnt/data/viralos-work/tests/test_mass_completion_builds.py, line 49
+  def test_build_failure_does_not_retry(pair_inputs,tmp_path,monkeypatch):
+file /mnt/data/viralos-work/tests/test_bilingual_pilot.py, line 13
+  @pytest.fixture
+  def pair_inputs(inputs,tmp_path):
+E       fixture 'inputs' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_faker, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, cov, ddspan, ddtracer, doctest_namespace, event_loop_policy, faker, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, include_metadata_in_junit_xml, json_metadata, metadata, monkeypatch, no_cover, pair_inputs, patch_all, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/mnt/data/viralos-work/tests/test_bilingual_pilot.py:13
+____________ ERROR at setup of test_real_workflow_bilingual_render _____________
+file /mnt/data/viralos-work/tests/test_mass_completion_builds.py, line 61
+  @pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'),reason='real CPU media required')
+  def test_real_workflow_bilingual_render(pair_inputs,tmp_path):
+file /mnt/data/viralos-work/tests/test_bilingual_pilot.py, line 13
+  @pytest.fixture
+  def pair_inputs(inputs,tmp_path):
+E       fixture 'inputs' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_faker, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, cov, ddspan, ddtracer, doctest_namespace, event_loop_policy, faker, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, include_metadata_in_junit_xml, json_metadata, metadata, monkeypatch, no_cover, pair_inputs, patch_all, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/mnt/data/viralos-work/tests/test_bilingual_pilot.py:13
+=========================== short test summary info ============================
+ERROR tests/test_mass_completion_builds.py::test_build_failure_does_not_retry
+ERROR tests/test_mass_completion_builds.py::test_real_workflow_bilingual_render
+7 passed, 2 errors in 0.24s
+TEST_EXIT=1

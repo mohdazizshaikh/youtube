@@ -1,3 +1,21 @@
+# ViralOS — Mass Completion: consolidated delivery integration
+
+Three new locally tested integrations: owner-attested reviewed manual handoff, combined verified native/chart motion and mastered narration, and revisioned Launch channel profiles. 2076 collected test IDs covered across partitioned runs plus affected-file reruns (not one final-tree full-suite run). No production approval, remote push or CI trigger. See [delivery guide](docs/MASS_COMPLETION_DELIVERY.md), [backlog](docs/MASS_COMPLETION_BACKLOG.md), and [evidence](docs/evidence/MASS_COMPLETION_DELIVERY_2026-11-28/REPORT.md). Target Python 3.12, browser, Windows and external acceptance remain open.
+
+---
+
+# ViralOS — Mass Completion: consolidated Launch integration
+
+Prior 2008-test checkpoint remainder 117 passed, completing the disjoint prior inventory. Current consolidated application source: 2037/2037 pytest tests passed in three disjoint local groups (678/594/765; one warning), 55 targeted integration tests, real CPU Studio smoke and 014 record backup/restore passed. Actual Chromium localhost navigation blocked by environment policy; Python 3.12/physical Windows and external/human acceptance remain open. Four new functional paths (Cricket/NFL arithmetic with source-linked claim integration, finance/hardware quote, saved observed analytics comparison). No remote push or CI. All 55 candidate packages retained (13 integration-advanced partial, 32 existing partial, 3 inventory required, 7 external blocked); no broad package accepted. See docs/MASS_COMPLETION_LAUNCH_INTEGRATION.md and docs/evidence/MASS_COMPLETION_LAUNCH_2026-11-28/REPORT.md.
+
+---
+
+# ViralOS — Mass Completion Mode (local checkpoint)
+
+Completion-first development, not a production release. The commit-pinned Phase 16D source was verified locally, its fixture regression corrected, and the existing CPU workflow extended to actual bilingual/mastered rendering, mastered editorial comparison/transaction/recovery, and private review ZIP export. See [operating charter](docs/MASS_COMPLETION_MODE.md), [55-package backlog](docs/MASS_COMPLETION_BACKLOG.md) and [local regression evidence](docs/evidence/MASS_COMPLETION_LOCAL_2026-11-28/REPORT.md). All normative requirements and previous evidence preserved. No remote publication, owner acceptance or production readiness claim.
+
+---
+
 # ViralOS — Phase 16D: mandatory workflow policy and pair audits
 
 Phase 16B verified CI: Linux 1909 passed/869 hashes; Windows 1770 passed/73 skipped. Phase 16C Windows 1821 passed/73 skipped, Linux pending at authoring. Phase 16D adds V2 plan-bound resource admission and original/mastered bilingual read-only audit adapters. See [operator guide](docs/PHASE16D_POLICY_AND_PAIR_ADAPTERS_2026-11-26.md) and [Phase 16 tracker](docs/PRIORITY_TRACKER_2026-11-26_PHASE16.md). New CI pending; no release authority.
@@ -339,3 +357,5 @@ Use `python -m tools.domain_storyboard --demo-all --animatics --output-dir outpu
 ## Phase 8: narrated domain draft composition
 
 See [Phase 8 operator guide](docs/PHASE8_NARRATED_DOMAIN_DRAFTS_2026-11-24.md). Use `python -m tools.domain_draft_demo --output-dir outputs/narrated-demo-v1` for 24 synthetic English two-scene drafts, or `python -m tools.domain_draft_video` with local hashed WAV assets and a plan. These are watermarked nonpublication drafts, not complete accepted films.
+
+Mass Completion full local regression attempt: 1891/2008 collected tests passed across disjoint groups; 117 without final result after intentional session-limit interruption. Targeted integrations passed; no full-suite green claim or remote publication. See local evidence REPORT.md.

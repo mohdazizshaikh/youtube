@@ -1,0 +1,14 @@
+........................................................................ [ 61%]
+.............................................                            [100%]
+============================= slowest 8 durations ==============================
+6.29s call     tests/test_phase16a.py::test_real_workflow
+3.94s call     tests/test_pilot_pipeline.py::test_real_cpu_pilot_snapshot_roundtrip
+1.55s call     tests/test_pilot_pipeline.py::test_pipeline
+0.05s call     tests/test_phase16c.py::test_guarded_roundtrip
+0.04s setup    tests/test_pilot_snapshot.py::test_failed_restore_marked
+0.03s setup    tests/test_pilot_snapshot.py::test_wrong_snapshot_pin[0000000000000000000000000000000000000000000000000000000000000000]
+0.03s setup    tests/test_phase16a.py::test_real_workflow
+0.02s setup    tests/test_pilot_snapshot.py::test_wrong_manifest_pin
+117 passed in 13.11s
+
+TEST_EXIT=0

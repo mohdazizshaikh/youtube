@@ -137,3 +137,66 @@ $('m3-execute').onclick=async()=>{
 $('projects').addEventListener('change',()=>{latestM22RenderId=null;latestM22ReviewId=null;latestM22ExportId=null;latestPrivateIntentId=null;
   $('m22-result').textContent='No final export has been created for this project.';
   $('m3-result').textContent='PRIVATE upload requires fresh per-project approval.';});
+
+// Launch completion: source-bound sport arithmetic and owner financial ledger.
+let sportSourceRows=[], sportPreview=null;
+function resetSportPreview(){sportPreview=null;$('sports-record').disabled=true;}
+function resetSportPanel(){resetSportPreview();sportSourceRows=[];$('sports-source').replaceChildren(new Option('Load source versions first',''));$('sports-result').textContent='No calculation yet.';}
+$('projects').addEventListener('change',resetSportPanel);
+$('project-form').addEventListener('submit',resetSportPanel);
+$('sports-source').addEventListener('change',resetSportPreview);
+$('sports-sources').onclick=async()=>{
+  if(!needProject())return;
+  resetSportPanel();const selected=projectId;
+  const result=await safely('load project sport source versions',()=>request(`/api/projects/${selected}/sport-observations`));
+  if(!result||selected!==projectId)return;
+  sportSourceRows=result.sources;
+  $('sports-source').replaceChildren(new Option('Choose owner-transcribed JSON source',''));
+  for(const row of sportSourceRows)$('sports-source').add(new Option(`${row.original_publisher} · ${row.canonical_url} · ${row.source_version_id.slice(0,8)}`,row.source_version_id));
+  $('sports-result').textContent=JSON.stringify(result.calculations,null,2);
+};
+$('sports-preview').onclick=async()=>{
+  resetSportPreview();if(!needProject())return;
+  const selected=projectId,row=sportSourceRows.find(x=>x.source_version_id===$('sports-source').value);
+  if(!row)return log('BLOCKED','Choose a source version from this project');
+  const body={source_version_id:row.source_version_id,source_sha256:row.content_sha256};
+  const result=await safely('calculate sport observation',()=>request(`/api/projects/${selected}/sport-observations/preview`,'POST',body));
+  if(!result||selected!==projectId||row.source_version_id!==$('sports-source').value)return;
+  sportPreview={project:selected,body};$('sports-result').textContent=JSON.stringify(result,null,2);$('sports-record').disabled=false;
+};
+$('sports-record').onclick=async()=>{
+  const x=sportPreview;if(!x||x.project!==projectId||x.body.source_version_id!==$('sports-source').value)return resetSportPreview();
+  $('sports-record').disabled=true;
+  const result=await safely('attach unreviewed sport calculation',()=>request(`/api/projects/${x.project}/sport-observations`,'POST',x.body));
+  if(result&&x.project===projectId){$('sports-result').textContent=JSON.stringify(result,null,2);await inspect();}
+  resetSportPreview();
+};
+$('channels').addEventListener('change',()=>{$('finance-result').textContent='Select View to load this channel’s records.';});
+async function loadFinance(){
+  if(!channelId)return log('BLOCKED','Select channel');
+  const selected=channelId,result=await safely('channel ledger and hardware quote',()=>request(`/api/channels/${selected}/finance`));
+  if(result&&selected===channelId)$('finance-result').textContent=JSON.stringify(result,null,2);
+}
+for(const [id,kind] of [['finance-entry','entries'],['finance-quote','quotes']]){
+  $(id).addEventListener('submit',async e=>{e.preventDefault();if(!channelId)return log('BLOCKED','Select channel');const selected=channelId,b=obj(e.target);b.amount_minor_units=Number(b.amount_minor_units);
+    const result=await safely('record owner financial data',()=>request(`/api/channels/${selected}/finance/${kind}`,'POST',b));
+    if(result&&channelId===selected)await loadFinance();});
+}
+$('finance-view').onclick=loadFinance;
+$('channels').addEventListener('change',()=>{$('comparison-result').textContent='Select the comparison or history action for this channel.';});
+$('comparison-form').addEventListener('submit',async e=>{
+  e.preventDefault();if(!channelId)return log('BLOCKED','Select channel');const selected=channelId,b=obj(e.target);b.days=Number(b.days);
+  const mode=e.submitter?.value==='save'?'':'/preview';const result=await safely('observational performance comparison',()=>request(`/api/channels/${selected}/observation-comparisons${mode}`,'POST',b));
+  if(result&&selected===channelId)$('comparison-result').textContent=JSON.stringify(result,null,2);
+});
+$('comparison-history').onclick=async()=>{
+  if(!channelId)return log('BLOCKED','Select channel');const selected=channelId,result=await safely('historical performance comparisons',()=>request(`/api/channels/${selected}/observation-comparisons`));
+  if(result&&selected===channelId)$('comparison-result').textContent=JSON.stringify(result,null,2);
+};
+
+// Revisioned channel profile settings. Existing project/account identity is locked.
+let channelProfile=null;
+$('channels').addEventListener('change',()=>{channelProfile=null;$('profile-form').hidden=true;$('profile-state').textContent='Load the selected channel profile.';});
+async function loadProfile(){if(!channelId)return log('BLOCKED','Select channel');const id=channelId,p=await safely('channel profile',()=>request(`/api/channels/${id}/profile`));if(!p||id!==channelId)return;channelProfile=p;const f=$('profile-form');f.hidden=false;for(const k of ['name','locale','market','timezone'])f.elements[k].value=p[k];f.elements.short.checked=p.content_formats.includes('SHORT');f.elements.long.checked=p.content_formats.includes('LONG');for(const k of ['locale','market','timezone','short','long'])f.elements[k].disabled=p.identity_settings_locked;$('profile-state').textContent=`Revision ${p.revision}. ${p.identity_settings_locked?'Project/account identity is locked; display name can be edited.':'Identity settings editable before creating projects/accounts.'} Manual approval only.`;}
+$('profile-load').onclick=loadProfile;
+$('profile-form').onsubmit=async e=>{e.preventDefault();const p=channelProfile;if(!p||p.channel_id!==channelId)return log('BLOCKED','Reload selected profile');const f=e.target,changes={name:f.elements.name.value};if(!p.identity_settings_locked){for(const k of ['locale','market','timezone'])if(f.elements[k].value!==p[k])changes[k]=f.elements[k].value;const formats=['SHORT','LONG'].filter((x,i)=>f.elements[i?'long':'short'].checked);if(JSON.stringify(formats)!==JSON.stringify(p.content_formats))changes.content_formats=formats;}const result=await safely('save channel revision',()=>request(`/api/channels/${p.channel_id}/profile`,'PATCH',{contract_version:'2.0.0',expected_revision:p.revision,changes}));if(result&&channelId===p.channel_id){await refresh();await loadProfile();}};

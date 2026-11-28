@@ -1,0 +1,29 @@
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 28%]
+........................................................................ [ 37%]
+........................................................................ [ 47%]
+........................................................................ [ 56%]
+........................................................................ [ 65%]
+........................................................................ [ 75%]
+........................................................................ [ 84%]
+........................................................................ [ 94%]
+.............................................                            [100%]
+=============================== warnings summary ===============================
+tests/test_owner_backup_reconcile.py::test_malicious_zip_paths_symlinks_and_duplicate_rejected
+  /usr/lib/python3.13/zipfile/__init__.py:1642: UserWarning: Duplicate name: 'app/x.py'
+    return self._open_to_write(zinfo, force_zip64=force_zip64)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations ==============================
+98.21s call     tests/test_phase15k.py::test_real_pair
+48.60s call     tests/test_native_hindi_pilot.py::test_real_native_derivative[DEVANAGARI_RAQM_FLOW_DIAGRAMS]
+13.71s call     tests/test_bilingual_snapshot.py::test_pair_snapshot_roundtrip
+13.17s call     tests/test_native_hindi_pilot.py::test_real_native_derivative[DEVANAGARI_RAQM_TEXT_CARDS]
+9.53s call     tests/test_phase16b.py::test_real_restore_workflow
+8.11s call     tests/test_production_mix_pilot.py::test_real_production_mix[DUCK]
+8.08s call     tests/test_production_mix_pilot.py::test_real_production_mix[STATIC]
+2.72s setup    tests/test_production_mix_pilot.py::test_real_production_mix[DUCK]
+765 passed, 1 warning in 228.61s (0:03:48)
+
+TEST_EXIT=0

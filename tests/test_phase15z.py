@@ -120,6 +120,41 @@ def test_real_mastered_pair(inputs,tmp_path):
     audited=adapters.mastered(tmp_path,job,parent)
     assert audited["parent_bound_mastering_recomposition_verified"]
     assert audited["review_states"]==checked["review_states"]
+    from tools import mastered_production_desk as desk
+    from app.domain_draft_review import CHECKS
+    from fastapi.testclient import TestClient
+    import re
+    tip=result["mastered_pair_sha256"]
+    with TestClient(desk.create_app(common,out,tip)) as client:
+        page=client.get("/")
+        assert "Mastered bilingual editorial review" in page.text
+        token=re.search(r'name="review-session" content="([0-9a-f]{64})"',page.text).group(1)
+        headers={"X-Review-Session":token}
+        assert client.get("/api/status").status_code==403
+        status=client.get("/api/status",headers=headers).json()
+        assert all(r["state"]=="PENDING" for r in status["languages"].values())
+        assert client.get("/api/video/hindi",headers=headers).content==(out/"hindi"/"draft"/"draft.mp4").read_bytes()
+    reviews={}
+    for lang in p.LANGS:
+        review=p.pv.document(out/lang/"review_template.json")
+        review["reviewer"]="Synthetic test reviewer"
+        for scene in review["scenes"]:scene["checks"]=dict.fromkeys(CHECKS,"PASS")
+        reviews[lang]={"revision":0,"review":review}
+    review_raw=p.json_bytes({"schema":desk.REQUEST,"mastered_pair_sha256":tip,"reviews":reviews})
+    review_pin=p.sha(review_raw)
+    plan=desk.prepare_review(common,out,tip,review_raw,review_pin)
+    assert desk.review_status(common,out,tip,review_raw,review_pin,plan,p.sha(plan))["languages"]==dict.fromkeys(p.LANGS,"PENDING")
+    applied=desk.review_status(common,out,tip,review_raw,review_pin,plan,p.sha(plan),apply=True)
+    assert applied["completed"] and not applied["publication_eligible"]
+    snapshot=tmp_path/"master-snapshot"
+    saved=desk.backup(common,out,tip,snapshot)
+    meta=desk.inspect(snapshot,saved["snapshot_sha256"],tip)
+    assert all(r["revision"]==1 and r["state"]=="DEMO_BLOCKED" for r in meta["children"].values())
+    restored=tmp_path/"master-restored"
+    recovered=desk.restore(common,snapshot,saved["snapshot_sha256"],tip,restored)
+    assert recovered["restored"] and recovered["review_states"]==saved["review_states"]
+    for lang in p.LANGS:
+        assert (restored/lang/"reviews.sqlite").read_bytes()==(out/lang/"reviews.sqlite").read_bytes()
     (out/"pair_dynamics.json").write_bytes(b"tamper")
     with pytest.raises(ValueError):adapters.mastered(tmp_path,job,parent)
     with pytest.raises(ValueError):p.verify(*common,out,result["mastered_pair_sha256"])

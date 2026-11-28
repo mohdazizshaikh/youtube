@@ -85,7 +85,7 @@ def create_app(pair,pair_pin,native=None,native_pin=None):
     return create_selected_app(lambda:select_runs(pair,pair_pin,native,native_pin))
 
 
-def create_selected_app(selector, *, mixed=False, chart=False):
+def create_selected_app(selector, *, mixed=False, chart=False, mastered=False):
     """Internal trusted selector; never accept browser-supplied paths or pins."""
     runs,duration=selector()
     snapshot(runs,duration,fresh=True)
@@ -131,6 +131,9 @@ def create_selected_app(selector, *, mixed=False, chart=False):
         if chart:
             page=page.replace('Bilingual editorial review','Chart-production editorial review').replace(
                 'Private, read-only comparison.','Private, read-only chart comparison. Source transcription requires human review.')
+        if mastered:
+            page=page.replace("Bilingual editorial review","Mastered bilingual editorial review").replace(
+                "Private, read-only comparison.","Private, read-only mastered narration comparison. Native listening and speech alignment remain unverified.")
         return HTMLResponse(page)
 
     @app.get("/dashboard.js")

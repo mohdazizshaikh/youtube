@@ -69,7 +69,7 @@ def mandatory(local):
     source,workspace,_=local
     obj=v2(w.pv.document(workspace/"plan.json"))
     raw=w.json_bytes(obj)
-    dest=workspace.parent/"mandatory"
+    dest=workspace.parent/(workspace.name+"-mandatory")
     w.initialize(source,dest,raw,w.sha(raw))
     return source,dest,w.sha(raw)
 

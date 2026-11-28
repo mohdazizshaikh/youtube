@@ -1,0 +1,28 @@
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+........................................................................ [ 31%]
+........................................................................ [ 41%]
+........................................................................ [ 52%]
+........................................................................ [ 62%]
+........................................................................ [ 73%]
+........................................................................ [ 83%]
+........................................................................ [ 94%]
+.......................................                                  [100%]
+=============================== warnings summary ===============================
+tests/test_owner_backup_reconcile.py::test_malicious_zip_paths_symlinks_and_duplicate_rejected
+  /usr/lib/python3.13/zipfile/__init__.py:1642: UserWarning: Duplicate name: 'app/x.py'
+    return self._open_to_write(zinfo, force_zip64=force_zip64)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations ==============================
+190.72s call     tests/test_phase15q.py::test_real_chart_pair
+28.15s call     tests/test_phase15h.py::test_native_recovery_and_review
+8.16s call     tests/test_bilingual_pilot.py::test_real_bilingual_pilot
+6.31s call     tests/test_phase16a.py::test_real_workflow
+4.98s call     tests/test_phase15y.py::test_real_pair
+4.16s call     tests/test_mass_completion_handoff.py::test_real_media_manual_handoff
+2.85s call     tests/test_m25_bilingual_delivery.py::test_bilingual_cli_writes_append_only_hash_bound_report
+2.53s call     tests/test_domain_review_web.py::test_real_browser_api_media_audit
+687 passed, 1 warning in 277.60s (0:04:37)
+
+TEST_EXIT=0

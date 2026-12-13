@@ -1,3 +1,10 @@
+# 2026-12-13 — remote source history consolidation
+
+- Preserve both original development histories and exact non-overlapping creative files.
+- Preserve original creative documentation in recovery/; extend package integrity manifest.
+- Record Increment 093 verified local archive and exact missing baseline; no complete Increment 093 upload or production acceptance.
+- See docs/SOURCE_RECOVERY_2026-12-13.md.
+
 # 2026-11-28 — consolidated delivery integration (local, unpublished)
 
 - Owner-attested offline manual handoff from exact current review; no uploader authority.

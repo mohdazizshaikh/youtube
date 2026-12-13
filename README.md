@@ -1,3 +1,9 @@
+# ViralOS — consolidated source recovery candidate (2026-12-13)
+
+Both existing development branches are reconciled in this recovery candidate. See [source recovery and remaining gaps](docs/SOURCE_RECOVERY_2026-12-13.md) and [preserved Creative Director documentation](recovery/CREATIVE_DIRECTOR_PHASE14T_README.md). This is not the complete Increment 093 application; main remains unchanged, combined acceptance pending.
+
+---
+
 # ViralOS — Mass Completion: consolidated delivery integration
 
 Three new locally tested integrations: owner-attested reviewed manual handoff, combined verified native/chart motion and mastered narration, and revisioned Launch channel profiles. 2076 collected test IDs covered across partitioned runs plus affected-file reruns (not one final-tree full-suite run). No production approval, remote push or CI trigger. See [delivery guide](docs/MASS_COMPLETION_DELIVERY.md), [backlog](docs/MASS_COMPLETION_BACKLOG.md), and [evidence](docs/evidence/MASS_COMPLETION_DELIVERY_2026-11-28/REPORT.md). Target Python 3.12, browser, Windows and external acceptance remain open.

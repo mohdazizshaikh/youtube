@@ -1,3 +1,16 @@
+# 2026-12-14 — Recovery R002
+
+- Add durable local preview audit jobs, event history, manual execution, lease fencing and bounded retry/cancel.
+- Verify exact MP4 bytes, full FFmpeg video/audio decode and current reviewed source; add Workbench controls.
+- 54 targeted tests passed; full integration and production gates remain open. See docs/RECOVERY_INTEGRATION_R002.md.
+
+# 2026-12-14 — recovery integration R001 (local candidate)
+
+- Reconstructed shared UTC clock and isolated local review candidate schema, API, and Workbench.
+- Real localized preview-to-review ZIP flow; exact artifact and revision validation, no upload authority.
+- 54 targeted application passes; 15 isolated Increment 093 passes; 55 module imports; 58 scratch migrations with reconstructed 030 fallback. Full suite timed out; no production claim.
+- See docs/RECOVERY_INTEGRATION_R001.md for provenance, limits and remaining work.
+
 # 2026-12-13 — remote source history consolidation
 
 - Preserve both original development histories and exact non-overlapping creative files.

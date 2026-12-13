@@ -53,6 +53,33 @@
     <div class="row2"><button id="director-piper" type="button" class="outline">Generate using opt-in local Piper (if installed)</button><button id="director-assemble" type="button">Assemble measured timeline</button></div>
     <p class="small">If Piper is unavailable, upload your own WAV for each segment. Afterwards use Studio Queue and Run above. Voice pronunciation and the complete preview still require human review. Every output is NOT PUBLISH READY.</p>
   </div>
+  <div class="panel"><h3>Recovery · Localized release candidate <em>local review only</em></h3>
+    <p class="small">Reconstructed local workflow on the recovered application. Original migration 029 is missing. Nothing here authorizes publishing or remote upload.</p>
+    <button id="recovery-refresh" type="button" class="outline">Load localized previews</button>
+    <select id="recovery-preview" aria-label="Select localized preview"><option value="">Select localized preview…</option></select>
+    <p id="recovery-candidate-status" class="small" role="status">Select a project and load localized previews.</p>
+    <a id="recovery-video-link" target="_blank" rel="noopener" hidden>Download and review exact localized MP4</a>
+    <form id="recovery-candidate-form" hidden>
+      <label>Title <input name="title" required maxlength="100"></label>
+      <label>Description <textarea name="description" required maxlength="5000"></textarea></label>
+      <label>Reviewer <input name="reviewer" required minlength="2" maxlength="100"></label>
+      <label>Made for kids? <select name="made_for_kids" required><option value="">Choose explicitly</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+      <label>Requires synthetic media disclosure? <select name="synthetic_media_disclosure" required><option value="">Choose explicitly</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+      <label><input type="checkbox" name="watched_full_video" required> I watched the entire exact preview.</label>
+      <label><input type="checkbox" name="reviewed_sources" required> I reviewed the factual claims and sources.</label>
+      <label><input type="checkbox" name="reviewed_voice_media_rights" required> I reviewed voice and media rights.</label>
+      <label><input type="checkbox" name="reviewed_captions" required> I reviewed captions and narration.</label>
+      <label><input type="checkbox" name="reviewed_disclosures" required> I reviewed audience and disclosure decisions.</label>
+      <button type="submit">Save local review revision</button>
+    </form>
+    <a id="recovery-export-link" hidden>Download current review ZIP (not publishable)</a>
+  </div>
+  <div class="panel"><h3>Recovery · Durable preview audit <em>local only</em></h3>
+    <p class="small">Queue an existing reviewed localized MP4 for hash and full decode checks. Run manually; no publication approval.</p>
+    <button id="audit-load" type="button">Refresh audit jobs</button><select id="audit-preview" aria-label="Select preview"><option value="">Select preview</option></select>
+    <button id="audit-queue" type="button">Queue selected audit</button><button id="audit-run" type="button">Run next local audit</button>
+    <p id="audit-status" role="status" class="small">Select a project.</p><div id="audit-results"></div>
+  </div>
   <div class="panel"><h3>10 · M3 Editorial Review & Private Export <em>YouTube upload blocked</em></h3>
     <form id="review-form"><input name="reviewer" value="Local owner" placeholder="Reviewer" required><textarea name="notes" placeholder="What was checked? Give meaningful review notes." required></textarea>
       <label class="small"><input type="checkbox" name="rights_attested" required> I have checked media and soundtrack rights</label>
@@ -101,4 +128,4 @@
   <div class="panel"><h3>Operation log</h3><pre id="log">Workbench initialized.</pre></div>
  </div></div>
 </main><footer>Research assistance is not automatic fact verification. Preview is not a final video. External PRIVATE uploading is available only after owner review, verified OAuth and explicit per-video opt-in. No automated public publishing.</footer>
-<script src="/static/app.js" defer></script></body></html>
+<script src="/static/app.js" defer></script><script src="/static/recovery_localized_release.js" defer></script><script src="/static/recovery_audit_jobs.js" defer></script></body></html>

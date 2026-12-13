@@ -1,0 +1,284 @@
+{
+  "imports": {
+    "approved_research_feeds": "PASS",
+    "four_origin_lineage_migration": "PASS",
+    "four_pipeline_followup": "PASS",
+    "legacy_m3_shared_policy": "PASS",
+    "localized_final_candidate": "PASS",
+    "localized_improvement": "PASS",
+    "localized_narration": "PASS",
+    "localized_performance": "PASS",
+    "localized_private_thumbnail": "PASS",
+    "localized_production_handoff": "PASS",
+    "localized_production_queue": "PASS",
+    "localized_production_remote_review": "PASS",
+    "localized_production_upload": "PASS",
+    "localized_profitability": "PASS",
+    "localized_publish_policy": "PASS",
+    "localized_release_cases": "PASS",
+    "localized_release_manager": "PASS",
+    "localized_release_metadata": "PASS",
+    "localized_release_package": "PASS",
+    "localized_remote_review": "PASS",
+    "localized_render_jobs": "PASS",
+    "localized_retention": "PASS",
+    "localized_revenue": "PASS",
+    "localized_scene_execution": "PASS",
+    "localized_strategy": "PASS",
+    "localized_synchronized_preview": "PASS",
+    "localized_video_quality": "PASS",
+    "localized_visual_preview": "PASS",
+    "multilingual_upload_lineage_migration": "PASS",
+    "production_approved_assets": "PASS",
+    "production_approved_clips": "PASS",
+    "production_lineage_migration": "PASS",
+    "production_localized_composition": "PASS",
+    "production_model_narrative": "PASS",
+    "production_model_provenance": "PASS",
+    "production_motion_dubbing": "PASS",
+    "production_multilingual_candidate": "PASS",
+    "production_multilingual_release": "PASS",
+    "production_multilingual_remote_review": "PASS",
+    "production_multilingual_upload": "PASS",
+    "production_narrative": "PASS",
+    "production_parallel_renditions": "PASS",
+    "production_research": "PASS",
+    "production_research_discovery": "PASS",
+    "production_scene_translation": "PASS",
+    "production_stock_discovery": "PASS",
+    "production_stock_video_discovery": "PASS",
+    "production_synchronized_dubbing": "PASS",
+    "production_visual_direction": "PASS",
+    "unified_production_followup": "PASS",
+    "unified_release_insights": "PASS",
+    "unified_release_inventory": "PASS",
+    "unified_release_performance": "PASS",
+    "unified_release_profitability": "PASS",
+    "unified_release_strategy": "PASS"
+  },
+  "original_only": {
+    "reconstructed_030_fallback_used": false,
+    "migration_results": {
+      "031_localized_private_thumbnail.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "032_localized_remote_reviews.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "033_localized_release_cases.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "034_localized_publish_policy.sql": "OperationalError: no such table: localized_private_upload_intents",
+      "035_localized_release_inventory.sql": "OperationalError: no such table: main.localized_private_upload_intents",
+      "036_localized_performance.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "037_localized_retention.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "038_localized_revenue.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "039_localized_production_costs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "040_localized_strategy_reviews.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "041_localized_improvement_tasks.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "042_localized_production_handoffs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "043_localized_production_queue.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "044_localized_scene_execution.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "045_localized_narration.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "046_localized_synchronized_preview.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "047_localized_visual_previews.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "048_localized_render_jobs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "049_localized_video_quality.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "050_localized_release_packages.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "051_localized_release_metadata.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "052_localized_final_candidates.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "053_localized_production_uploads.sql": "OperationalError: no such view: localized_upload_policy_blockers",
+      "054_localized_production_remote_review.sql": "OperationalError: no such trigger: localized_production_transition_guard",
+      "055_production_performance_reports.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "056_production_retention_revenue.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "057_production_costs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "058_production_strategy_tasks.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "059_production_followups.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "060_unified_production_lineage.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "061_three_pipeline_publish_policy.sql": "OperationalError: no such view: localized_upload_policy_blockers",
+      "062_legacy_m3_analytics.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "063_production_research.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "064_approved_research_feeds.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "065_model_generation_provenance.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "066_parallel_language_renditions.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "067_production_synchronized_dubs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "068_multilingual_release_packages.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "069_multilingual_final_candidates.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "070_multilingual_private_uploads.sql": "OperationalError: no such view: localized_upload_policy_blockers",
+      "071_multilingual_remote_review.sql": "OperationalError: no such trigger: multilingual_transition_guard",
+      "072_multilingual_analytics.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "073_four_pipeline_costs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "074_four_pipeline_strategy_tasks.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "075_four_pipeline_followups.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "076_four_origin_lineage.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "077_production_motion_dubs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "078_motion_release.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "079_scene_translation_generations.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "080_visual_direction_generations.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "081_localized_compositions.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "082_localized_composition_release.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "083_localized_composition_upload.sql": "TypeError: 'NoneType' object is not subscriptable",
+      "084_approved_visual_assets.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "085_stock_discoveries.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "086_approved_video_clips.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "087_stock_video_discoveries.sql": "EMPTY_SCRATCH_ACCEPTED"
+    },
+    "missing_fk_parents": {
+      "localized_cost_revisions": [
+        "localized_private_upload_intents"
+      ],
+      "localized_improvement_events": [
+        "localized_private_upload_intents"
+      ],
+      "localized_performance_reports": [
+        "localized_private_upload_intents"
+      ],
+      "localized_private_thumbnail_actions": [
+        "localized_private_upload_intents"
+      ],
+      "localized_production_cost_revisions": [
+        "localized_production_upload_intents"
+      ],
+      "localized_production_handoffs": [
+        "localized_private_upload_intents"
+      ],
+      "localized_production_performance_reports": [
+        "localized_production_upload_intents"
+      ],
+      "localized_production_retention_reports": [
+        "localized_production_upload_intents"
+      ],
+      "localized_production_revenue_reports": [
+        "localized_production_upload_intents"
+      ],
+      "localized_release_cases": [
+        "localized_private_upload_intents"
+      ],
+      "localized_remote_reviews": [
+        "localized_private_upload_intents"
+      ],
+      "localized_retention_reports": [
+        "localized_private_upload_intents"
+      ],
+      "localized_revenue_reports": [
+        "localized_private_upload_intents"
+      ],
+      "localized_strategy_reviews": [
+        "localized_private_upload_intents"
+      ],
+      "multilingual_cost_revisions": [
+        "multilingual_upload_intents"
+      ],
+      "multilingual_experiment_measurements": [
+        "multilingual_upload_intents"
+      ],
+      "multilingual_followup_handoffs": [
+        "multilingual_upload_intents"
+      ],
+      "multilingual_improvement_events": [
+        "multilingual_upload_intents"
+      ],
+      "multilingual_performance_reports": [
+        "multilingual_upload_intents"
+      ],
+      "multilingual_retention_reports": [
+        "multilingual_upload_intents"
+      ],
+      "multilingual_revenue_reports": [
+        "multilingual_upload_intents"
+      ],
+      "multilingual_strategy_reviews": [
+        "multilingual_upload_intents"
+      ],
+      "production_experiment_measurements": [
+        "localized_production_upload_intents"
+      ],
+      "production_followup_handoffs": [
+        "localized_production_upload_intents"
+      ],
+      "production_improvement_events": [
+        "localized_production_upload_intents"
+      ],
+      "production_strategy_reviews": [
+        "localized_production_upload_intents"
+      ]
+    },
+    "unresolvable_views": {},
+    "foreign_key_violations": 0,
+    "foreign_key_check_error": null,
+    "empty_database_only": true,
+    "owner_database_modified": false,
+    "publication_authorized": false
+  },
+  "with_reconstructed_030": {
+    "reconstructed_030_fallback_used": true,
+    "migration_results": {
+      "030_localized_private_upload.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "031_localized_private_thumbnail.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "032_localized_remote_reviews.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "033_localized_release_cases.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "034_localized_publish_policy.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "035_localized_release_inventory.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "036_localized_performance.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "037_localized_retention.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "038_localized_revenue.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "039_localized_production_costs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "040_localized_strategy_reviews.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "041_localized_improvement_tasks.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "042_localized_production_handoffs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "043_localized_production_queue.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "044_localized_scene_execution.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "045_localized_narration.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "046_localized_synchronized_preview.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "047_localized_visual_previews.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "048_localized_render_jobs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "049_localized_video_quality.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "050_localized_release_packages.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "051_localized_release_metadata.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "052_localized_final_candidates.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "053_localized_production_uploads.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "054_localized_production_remote_review.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "055_production_performance_reports.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "056_production_retention_revenue.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "057_production_costs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "058_production_strategy_tasks.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "059_production_followups.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "060_unified_production_lineage.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "061_three_pipeline_publish_policy.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "062_legacy_m3_analytics.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "063_production_research.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "064_approved_research_feeds.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "065_model_generation_provenance.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "066_parallel_language_renditions.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "067_production_synchronized_dubs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "068_multilingual_release_packages.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "069_multilingual_final_candidates.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "070_multilingual_private_uploads.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "071_multilingual_remote_review.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "072_multilingual_analytics.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "073_four_pipeline_costs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "074_four_pipeline_strategy_tasks.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "075_four_pipeline_followups.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "076_four_origin_lineage.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "077_production_motion_dubs.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "078_motion_release.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "079_scene_translation_generations.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "080_visual_direction_generations.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "081_localized_compositions.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "082_localized_composition_release.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "083_localized_composition_upload.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "084_approved_visual_assets.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "085_stock_discoveries.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "086_approved_video_clips.sql": "EMPTY_SCRATCH_ACCEPTED",
+      "087_stock_video_discoveries.sql": "EMPTY_SCRATCH_ACCEPTED"
+    },
+    "missing_fk_parents": {},
+    "unresolvable_views": {},
+    "foreign_key_violations": 0,
+    "foreign_key_check_error": null,
+    "empty_database_only": true,
+    "owner_database_modified": false,
+    "publication_authorized": false
+  },
+  "route_registration_performed": false,
+  "limitations": [
+    "Original 015–030 history unavailable",
+    "Empty scratch only; no populated historical database or trigger execution acceptance",
+    "No provider, OAuth, or live publishing tests"
+  ],
+  "verified_increment_file_hashes": 1200
+}

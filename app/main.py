@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from . import db
+from . import db, local_jobs, localized_release, recovery_jobs
 from .renderer import render
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -22,7 +22,7 @@ OUT=ROOT/'outputs'
 STATIC=ROOT/'app'/'static'
 
 def uid():return str(uuid.uuid4())
-def now():return datetime.now(timezone.utc).isoformat(timespec='seconds')
+def now():return local_jobs.now()
 def sha(s):return hashlib.sha256(s.encode('utf8')).hexdigest()
 def j(v):return json.dumps(v,ensure_ascii=False,sort_keys=True)
 def must(row,msg='Not found'):
@@ -40,7 +40,7 @@ def latest_scenes(c,project_id,script_id):
 
 @asynccontextmanager
 async def lifespan(app):
-    db.initialize();OUT.mkdir(parents=True,exist_ok=True)
+    db.initialize();localized_release.initialize();recovery_jobs.initialize();OUT.mkdir(parents=True,exist_ok=True)
     # On process crash, an in-flight local render cannot be resumed frame-by-frame.
     # Mark it FAILED so the operator may explicitly retry with input hashes checked.
     with db.transaction() as c:
@@ -394,3 +394,9 @@ register_observations(app)
 
 from .launch_channel_profile import register_channel_profile
 register_channel_profile(app)
+
+# Reconstructed local review workflow; no historical upload authorization.
+localized_release.register(app)
+
+# Durable local-only preview audit queue.
+recovery_jobs.register(app)

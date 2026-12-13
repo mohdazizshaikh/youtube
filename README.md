@@ -1,3 +1,15 @@
+# ViralOS — Recovery R002: durable local preview audit
+
+Project-scoped durable queue for localized MP4 technical verification, manual execution, lease fencing, bounded retries and Workbench controls. No remote action. See [R002 implementation and tracking](docs/RECOVERY_INTEGRATION_R002.md). Original missing migrations and Increment 093 operational integration remain open.
+
+---
+
+# ViralOS — Recovery integration R001 (local candidate)
+
+Reconstructed shared UTC clock and local-only localized review candidate/export workflow, plus isolated Increment 093 import and migration probe. Original migrations 015–030 remain missing. No publication authorization. See [engineering report](docs/RECOVERY_INTEGRATION_R001.md).
+
+---
+
 # ViralOS — consolidated source recovery candidate (2026-12-13)
 
 Both existing development branches are reconciled in this recovery candidate. See [source recovery and remaining gaps](docs/SOURCE_RECOVERY_2026-12-13.md) and [preserved Creative Director documentation](recovery/CREATIVE_DIRECTOR_PHASE14T_README.md). This is not the complete Increment 093 application; main remains unchanged, combined acceptance pending.

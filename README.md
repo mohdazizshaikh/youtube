@@ -1,3 +1,9 @@
+# ViralOS — Recovery R004: fresh project research to reviewed script
+
+The isolated R003 runtime now supports offline owner-supplied RSS/Atom intake, exact evidence attachment, claim review and a first canonical script for existing manual projects without historical upload lineage. No external model, translation or publication. See [R004 engineering tracker](docs/RECOVERY_INTEGRATION_R004.md).
+
+---
+
 # ViralOS — Recovery R003: isolated populated production runtime
 
 Build a separate verified Increment 093 database clone, inspect the recovered production queue and preview local RSS/Atom feeds. Only offline allowlisted routes are active. Original missing migrations and full integration remain open. See [R003 engineering tracker](docs/RECOVERY_INTEGRATION_R003.md).

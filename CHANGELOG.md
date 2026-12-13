@@ -1,3 +1,9 @@
+# 2026-12-14 — Recovery R004 fresh project research
+
+- Integrate five fresh-project research routes with recovered feed parser and deterministic narrative planner; preserve canonical source and script spans.
+- Add local research Workbench and owner confirmations; no fabricated upload lineage.
+- 33 focused tests passed, including English and Hindi staged flows. Original missing migrations and full acceptance remain open.
+
 # 2026-12-14 — Recovery R003
 
 - Add verified populated database clone bridge with 58 staged migrations, original row preservation and separate recovery marker.

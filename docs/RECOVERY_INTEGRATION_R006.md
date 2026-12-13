@@ -1,0 +1,15 @@
+# R006 — fresh manual projects and measured local narration (2026-12-14 IST)
+
+## Delivered
+- Isolated Workbench creates a fresh manual project and research plan on an eligible existing channel, retaining channel domain, locale and format policy; duplicate active angle/topic and paused/nonmanual channels rejected. No fake lineage or publication authorization.
+- Saved R005 scenes feed opt-in local narration. Reuse exact recovered Piper configuration and synthesis helpers; alternate explicitly configured eSpeak adapter creates robotic speech previews. Per-scene PCM duration and sample boundaries, transcript SRT, audio and caption SHA-256, source snapshot, reviewer and voice-rights attestation are stored atomically. Download verifies source and byte integrity. No canonical voice replacement, no word alignment.
+- New staged-only R006 table is applied after 58 recovered/fallback migrations. Build a new isolated runtime from the verified original 001–014 baseline; previous staged copies are not automatically upgraded. Preserve those copies. Original DB and numbered migration ledger unchanged.
+
+## Local verification
+35 focused cases passed across R001–R006: 3 real eSpeak end-to-end workflows (Hindi, en-US and en-IN; en-IN uses generic English, not verified Indian accent), 1 synthetic Piper CLI protocol fixture (not ONNX inference), and 31 existing tests. Real PCM and SRT bytes, contiguous sample boundaries, opt-in, consent, concurrent duplicate project/narration, model-locale/pin mismatch, paused channel, corrupt audio and stale scene rejection verified. Initial pytest entry-point collection failed because app was not on sys.path; python -m pytest resolved it. Final shell hit its execution limit after pytest wrote a complete successful JUnit report. Separate Python compilation and JS syntax checks passed. See `docs/evidence/RECOVERY_R006/project-narration-regression.xml`.
+
+## Operator configuration
+Local-only: set `VIRALOS_R006_ENGINE=espeak` and `VIRALOS_R006_ESPEAK` to an owner-installed absolute executable, or `VIRALOS_R006_ENGINE=piper`, `VIRALOS_ENABLE_SCENE_PIPER=1`, `VIRALOS_SCENE_PIPER_EXECUTABLE`, and locale-specific `VIRALOS_SCENE_PIPER_MODEL_EN_US`, `_EN_IN` or `_HI_IN` to an installed matching ONNX model and adjacent JSON. No model downloads. Default disabled. One synchronous bounded generation per process; concurrent persistence rejects duplicates. Listening and voice rights review required. No durable production queue yet.
+
+## Tracking and next
+R001–R005 retained. R006 fresh project and narration drafts operational on isolated test clones. Next: durable production jobs, stock image/video selection, audio-driven visual composition, integrated Workbench, professional local voices and dubbing, word-level alignment, final QC. Original 015–030 missing; 030 fallback only. Exact Increment 093 separate pinned dependency. Full regression, owner DB, browser, physical Windows and live account acceptance pending. Existing 55-package acceptance classifications retained; no production readiness claim.

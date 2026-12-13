@@ -1,3 +1,7 @@
+## Recovery checkpoint R006 — 14 December 2026
+
+[R006 evidence](RECOVERY_INTEGRATION_R006.md): staged fresh-project creation, evidence-to-script-to-scenes, local narration drafts and measured PCM/SRT integrated. Relevant work packages remain partial; original IDs and acceptance classifications below unchanged. Next P0: durable production jobs and stock/media composition.
+
 # Mass Completion backlog — 55 candidate work packages
 
 Source: original persistent Mass Completion charter, canonical Launch/Combined V3 requirements and Phase 13–16 trackers. All IDs and dependencies retained; no row is a count of a test. This is a source-level reconciliation, not a complete requirement audit. EXISTING_PARTIAL = implementation exists but unverified/unmet full requirement; INTEGRATED_PARTIAL = new local integration helps the package, full package still open; INVENTORY_REQUIRED = exact coverage not yet determined; BLOCKED_EXTERNAL = requires real external acceptance. Do not count any broad package as closed without its full evidence.

@@ -3,23 +3,31 @@ import pytest
 from test_recovery_runtime import increment, populated, child, build
 
 
-@pytest.mark.parametrize("locale,excerpt", [("en-US", "The supplied report describes the original test observation."), ("hi-IN", "प्रस्तुत रिपोर्ट में परीक्षण के मूल अवलोकन का विवरण दिया गया है।"), ("en-IN", "The supplied report describes an original test observation with several distinct recorded details about the local experiment and the sequence of observations during the review of the original fixture documentation and its results.")])
-def test_fresh_project_research_to_script(tmp_path,populated,increment,locale,excerpt):
+@pytest.mark.parametrize("locale,excerpt,engine", [("en-US", "The supplied report describes the original test observation.", "espeak"), ("hi-IN", "प्रस्तुत रिपोर्ट में परीक्षण के मूल अवलोकन का विवरण दिया गया है।", "espeak"), ("en-IN", "The supplied report describes an original test observation with several distinct recorded details about the local experiment and the sequence of observations during the review of the original fixture documentation and its results.", "espeak"), ("en-US", "The supplied report describes the original test observation.", "piper-fixture")])
+def test_fresh_project_research_to_script(tmp_path,populated,increment,locale,excerpt,engine):
     source,pid=populated;root=tmp_path/'runtime';build(source,increment,root)
     # Existing fixture project already has a script; create a new manual project using its real plan structure.
-    code='''import sys,uuid,json,hashlib,sqlite3
+    code='''import sys,uuid,json,hashlib,sqlite3,os,shutil,io,wave
+from pathlib import Path
 from app.recovery_runtime import create_app
 from app import db,local_jobs
 from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
-pid,locale,excerpt=sys.argv[1:];new=str(uuid.uuid4());other=str(uuid.uuid4());t=local_jobs.now()
+pid,locale,excerpt,engine=sys.argv[1:];new=str(uuid.uuid4());other=str(uuid.uuid4());t=local_jobs.now()
 with db.transaction() as c:
  p=db.one(c,'SELECT * FROM content_projects WHERE project_id=?',(pid,))
  c.execute('UPDATE channels SET locale=? WHERE channel_id=?',(locale,p['channel_id']))
- for ident in (new,other):
-  c.execute('INSERT INTO content_projects(project_id,channel_id,topic_id,domain_id,editorial_angle,angle_sha256,format,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',(ident,p['channel_id'],p['topic_id'],p['domain_id'],'Fresh test '+ident,hashlib.sha256(ident.encode()).hexdigest(),'SHORT',t,t))
-  c.execute('INSERT INTO research_plans VALUES(?,?,?,?,?,?,?,?,?)',(str(uuid.uuid4()),p['channel_id'],p['topic_id'],p['domain_id'],'QUICK_VERIFIED_BRIEF',json.dumps({'project_id':ident,'mode':'MANUAL_EVIDENCE_FIRST'}),'DRAFT',t,t))
+ cid=p['channel_id']
 with TestClient(create_app(),base_url='http://localhost') as c:
+ assert c.get('/api/recovery/channels').json()['channels'][0]['channel_id']==cid
+ body={'channel_id':cid,'title':'Fresh research project','original_angle':'A distinct original local research angle','format':'SHORT','owner_confirmed':True}
+ assert c.post('/api/recovery/projects',json={**body,'owner_confirmed':False}).status_code==409
+ with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:c.post('/api/recovery/projects',json=body),range(2)))
+ assert sorted(a.status_code for a in results)==[201,409],[a.text for a in results];new=next(a.json()['project_id'] for a in results if a.status_code==201)
+ a=c.post('/api/recovery/projects',json={**body,'original_angle':'Second distinct original project angle'});assert a.status_code==201,a.text;other=a.json()['project_id']
+ with db.transaction() as conn:conn.execute("UPDATE channels SET status='PAUSED' WHERE channel_id=?",(cid,))
+ assert c.post('/api/recovery/projects',json={**body,'title':'Blocked project'}).status_code==409
+ with db.transaction() as conn:conn.execute("UPDATE channels SET status='DRAFT' WHERE channel_id=?",(cid,))
  r='/api/recovery/projects/'+new+'/research';old='/api/recovery/projects/'+pid+'/research';o='/api/recovery/projects/'+other+'/research'
  def get(path=r):
   a=c.get(path);assert a.status_code==200,a.text;return a.json()
@@ -65,8 +73,37 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   assert db.one(conn,'SELECT status FROM content_projects WHERE project_id=?',(new,))['status']=='PRODUCING'
   assert conn.execute('SELECT count(*) FROM canonical_production_lineage').fetchone()[0]==0
   assert not conn.execute('PRAGMA foreign_key_check').fetchall()
+ n='/api/recovery/projects/'+new+'/narration';os.environ.pop('VIRALOS_R006_ENGINE',None)
+ assert c.get(n).json()['blockers']==['LOCAL_NARRATION_DISABLED']
+ if engine=='espeak':
+  exe=shutil.which('espeak-ng') or shutil.which('espeak');assert exe,'Local espeak fixture required'
+  os.environ['VIRALOS_R006_ENGINE']='espeak';os.environ['VIRALOS_R006_ESPEAK']=exe
+ else:
+  # Executable protocol fixture produces a tone, not Piper inference.
+  exe=Path('fixture-piper').resolve();exe.write_text('#!'+sys.executable+'\\nimport sys,wave,struct\\ntext=sys.stdin.buffer.read()\\nwith wave.open(sys.argv[sys.argv.index("--output_file")+1],"wb") as w:\\n w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050);w.writeframes(struct.pack("<h",500)*11025)\\n');exe.chmod(0o755)
+  model=Path('fixture.onnx').resolve();model.write_bytes(b'fixture only');cfg=Path(str(model)+'.json');cfg.write_text(json.dumps({'language':{'code':'hi_IN'},'audio':{'sample_rate':22050}}))
+  os.environ.update(VIRALOS_R006_ENGINE='piper',VIRALOS_ENABLE_SCENE_PIPER='1',VIRALOS_SCENE_PIPER_EXECUTABLE=str(exe),VIRALOS_SCENE_PIPER_MODEL_EN_US=str(model))
+  assert c.get(n).json()['blockers']==['PIPER_MODEL_LANGUAGE_MISMATCH']
+  cfg.write_text(json.dumps({'language':{'code':'en_US'},'audio':{'sample_rate':22050}}))
+ a=c.get(n);assert a.status_code==200,a.text;preview=a.json();assert not preview['blockers']
+ reqn={**req,'expected_snapshot_sha256':preview['snapshot_sha256'],'voice_rights_confirmed':True}
+ assert c.post(n,json={**reqn,'voice_rights_confirmed':False}).status_code==409
+ assert c.post(n,json={**reqn,'expected_snapshot_sha256':'0'*64}).status_code==409
+ if engine=='piper-fixture':
+  model.write_bytes(b'changed fixture');assert c.post(n,json=reqn).status_code==409;reqn['expected_snapshot_sha256']=c.get(n).json()['snapshot_sha256']
+ with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:c.post(n,json=reqn),range(2)))
+ assert sorted(a.status_code for a in results)==[201,409],[a.text for a in results];doc=next(a.json() for a in results if a.status_code==201);assert doc['owner_voice_rights_attested'];assert doc['timing']=='MEASURED_SCENE_PCM_NOT_WORD_ALIGNED' and not doc['publication_authorized']
+ wav=c.get(n+'/narration.wav');assert wav.status_code==200 and hashlib.sha256(wav.content).hexdigest()==doc['wav_sha256']
+ with wave.open(io.BytesIO(wav.content),'rb') as w:assert w.getnframes()==doc['sample_count'] and w.getframerate()==22050 and any(w.readframes(w.getnframes()))
+ captions=c.get(n+'/captions.srt');assert captions.status_code==200 and hashlib.sha256(captions.content).hexdigest()==doc['captions_sha256'];assert len(doc['scene_timing'])==len(parts)
+ assert doc['scene_timing'][0]['start_sample']==0 and doc['scene_timing'][-1]['end_sample']==doc['sample_count']
+ assert all(a['end_sample']==b['start_sample'] for a,b in zip(doc['scene_timing'],doc['scene_timing'][1:]))
+ assert c.get(n).json()['result']==doc and c.post(n,json=reqn).status_code==409
+ assert c.get('/api/recovery/projects/'+other+'/narration/narration.wav').status_code==409
+ with db.transaction() as conn:conn.execute('UPDATE recovery_fresh_narration SET wav=? WHERE project_id=?',(b'x'*44,new))
+ assert c.get(n+'/narration.wav').status_code==409
  with db.transaction() as conn:conn.execute('UPDATE scenes SET spec_sha256=? WHERE scene_id=?',('0'*64,saved['scenes'][0]['scene_id']))
  assert c.get(scene).status_code==409
  assert c.post(scene,json=req).status_code==409
 '''
-    r=child(root,code,pid,locale,excerpt);assert r.returncode==0,r.stdout+r.stderr
+    r=child(root,code,pid,locale,excerpt,engine);assert r.returncode==0,r.stdout+r.stderr

@@ -1,0 +1,118 @@
+"""R006 bounded local speech for reviewed fresh scenes; never authorizes publishing."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import time
+import wave
+from fastapi import Response
+from pydantic import StrictBool
+from . import db, recovery_research as r, recovery_scenes as scenes, local_jobs
+
+SLOT=threading.BoundedSemaphore(1)
+
+
+class Generate(r.Command):
+    voice_rights_confirmed: StrictBool
+
+
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+
+
+def config(locale):
+    from . import localized_narration as original
+    if os.getenv('VIRALOS_R006_ENGINE')=='piper':
+        paths,voice=original.config(locale)
+        return paths,{**voice,'engine':'PIPER_LOCAL_DRAFT'}
+    if os.getenv('VIRALOS_R006_ENGINE')!='espeak':raise ValueError('LOCAL_NARRATION_DISABLED')
+    path=Path(os.getenv('VIRALOS_R006_ESPEAK',''))
+    if not path.is_absolute() or not path.is_file() or not os.access(path,os.X_OK):raise ValueError('LOCAL_ESPEAK_EXECUTABLE_REQUIRED')
+    path=path.resolve();voice={'hi-IN':'hi','en-US':'en-us','en-IN':'en'}[locale]
+    return (path,),{'engine':'ESPEAK_ROBOTIC_PREVIEW','locale':locale,'voice':voice,'sample_rate':22050,'executable_sha256':original.file_hash(path,128*1024*1024),'accent_verified':False}
+
+
+def synthesize(paths,voice,records):
+    from . import localized_narration as original
+    if voice['engine']=='PIPER_LOCAL_DRAFT':return original.synthesize(paths,voice,records)
+    parts=[];timing=[];cues=[];frames=0;rate=voice['sample_rate'];deadline=time.monotonic()+120
+    with tempfile.TemporaryDirectory(prefix='viralos-r006-') as folder:
+        for i,row in enumerate(records):
+            text=json.loads(row['spec_json'])['text'];out=Path(folder)/f'{i}.wav';remaining=deadline-time.monotonic()
+            if remaining<=0:raise ValueError('NARRATION_TIME_LIMIT')
+            subprocess.run([str(paths[0]),'-v',voice['voice'],'-s','150','-w',str(out),'--stdin'],input=text.encode('utf8'),cwd=folder,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=min(20,remaining),check=True)
+            pcm,count=original.read_pcm(out,rate);start=frames*1000//rate;frames+=count;end=frames*1000//rate
+            if frames>rate*300 or frames*2+44>original.MAX_WAV:raise ValueError('TOTAL_AUDIO_LIMIT')
+            parts.append(pcm);timing.append({'scene_id':row['scene_id'],'order_index':i,'start_sample':frames-count,'end_sample':frames,'start_ms':start,'end_ms':end,'duration_ms':end-start,'text_sha256':r.sha(text),'pcm_sha256':sha(pcm)})
+            cues.append(f'{i+1}\n{original.stamp(start)} --> {original.stamp(end)}\n'+ ' '.join(text.split())+'\n')
+    out=io.BytesIO()
+    with wave.open(out,'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes(b''.join(parts))
+    return out.getvalue(), ('\n'.join(cues)+'\n').encode('utf8'),timing,frames
+
+
+def source(c,pid):
+    v,_=scenes.inspect(c,pid)
+    if not v['scenes']:r.fail('Save reviewed scenes before narration')
+    return v
+
+
+def saved(c,pid,v):
+    row=db.one(c,'SELECT * FROM recovery_fresh_narration WHERE project_id=?',(pid,))
+    if not row:return None,None
+    try:
+        doc=json.loads(row['receipt_json'])
+        if (r.sha(row['receipt_json'])!=row['receipt_sha256'] or doc['scene_snapshot_sha256']!=v['snapshot_sha256'] or doc['project_id']!=pid or doc['publication_authorized'] is not False or sha(row['wav'])!=doc['wav_sha256'] or sha(row['captions'])!=doc['captions_sha256']):raise ValueError('binding')
+    except (ValueError,TypeError,KeyError):r.fail('Narration integrity or source snapshot changed')
+    return row,doc
+
+
+def inspect(pid):
+    with db.read() as c:
+        c.execute('BEGIN');v=source(c,pid);_,doc=saved(c,pid,v)
+        if doc:return {'result':doc,'blockers':['ALREADY_GENERATED'],'publication_authorized':False}
+        try:_,voice=config(v['locale'])
+        except (ValueError,OSError,TypeError) as exc:return {'result':None,'blockers':[str(exc) if isinstance(exc,ValueError) else 'LOCAL_VOICE_CONFIGURATION_INVALID'],'publication_authorized':False}
+        return {'result':None,'voice':voice,'snapshot_sha256':r.sha(r.canon([v['snapshot_sha256'],voice])),'blockers':[],'publication_authorized':False}
+
+
+def generate(pid,b):
+    if not b.owner_confirmed or not b.voice_rights_confirmed or not b.reviewer.strip() or len(b.note.strip())<5:r.fail('Explicit owner and local voice rights confirmation required')
+    if not SLOT.acquire(blocking=False):r.fail('Local narration capacity busy')
+    try:
+        with db.read() as c:
+            c.execute('BEGIN');v=source(c,pid)
+            if saved(c,pid,v)[0]:r.fail('Narration already generated')
+            try:paths,voice=config(v['locale'])
+            except (ValueError,OSError,TypeError):r.fail('Local voice configuration unavailable')
+            if b.expected_snapshot_sha256!=r.sha(r.canon([v['snapshot_sha256'],voice])):r.fail('Narration input changed; inspect again')
+        try:
+            wav,captions,timing,frames=synthesize(paths,voice,v['scenes'])
+            if config(v['locale'])!=(paths,voice):raise ValueError('VOICE_CHANGED')
+        except (ValueError,OSError,subprocess.SubprocessError,wave.Error,EOFError,TypeError):r.fail('Local narration failed; no output committed')
+        doc={'project_id':pid,'scene_snapshot_sha256':v['snapshot_sha256'],'voice':voice,'wav_sha256':sha(wav),'captions_sha256':sha(captions),'scene_timing':timing,'sample_count':frames,'duration_ms':frames*1000//voice['sample_rate'],'timing':'MEASURED_SCENE_PCM_NOT_WORD_ALIGNED','reviewer':b.reviewer,'note':b.note,'owner_voice_rights_attested':True,'owner_listening_review_required':True,'publication_authorized':False}
+        with db.transaction() as c:
+            fresh=source(c,pid)
+            if fresh['snapshot_sha256']!=v['snapshot_sha256'] or saved(c,pid,fresh)[0]:r.fail('Scene input changed or narration already generated')
+            raw=r.canon(doc);c.execute('INSERT INTO recovery_fresh_narration VALUES(?,?,?,?,?,?)',(pid,raw,r.sha(raw),wav,captions,local_jobs.now()))
+        return doc
+    finally:SLOT.release()
+
+
+def register(app):
+    root='/api/recovery/projects/{project_id}/narration'
+    @app.get(root)
+    def get(project_id:str,response:Response):
+        response.headers['Cache-Control']='no-store';return inspect(project_id)
+    @app.post(root,status_code=201)
+    def post(project_id:str,body:Generate,response:Response):
+        response.headers['Cache-Control']='no-store';return generate(project_id,body)
+    @app.get(root+'/{asset}')
+    def download(project_id:str,asset:str):
+        if asset not in ('narration.wav','captions.srt'):r.fail('Unknown narration asset',404)
+        with db.read() as c:
+            c.execute('BEGIN');row,doc=saved(c,project_id,source(c,project_id))
+            if not row:r.fail('Narration not found',404)
+            return Response(row['wav' if asset=='narration.wav' else 'captions'],media_type='audio/wav' if asset=='narration.wav' else 'application/x-subrip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':f'attachment; filename="{asset}"'})

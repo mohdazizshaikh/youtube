@@ -1,3 +1,7 @@
+# Recovery integration status — 14 December 2026
+
+Stable main: `6054f71947be7d6f05b5cc3e7c7eb07554ff9966`. Candidate branch: `recovery/r001-r002-integration`. R001–R005 implemented; R006 adds fresh manual project creation and measured local narration drafts, with 35 focused cases passing. See [R006 tracker](RECOVERY_INTEGRATION_R006.md). Original migrations 015–030 missing; no full acceptance. Previous historical status below.
+
 # ViralOS project status — 25 November 2026
 
 Canonical branch under review: `phase14/creative-director-pilot`, [PR #7](https://github.com/mohdazizshaikh/youtube/pull/7). Main remains Phase 13 commit e01f1b7e6e40f61cd2ed3553b0daa923a7a04cc5. Active repository only: mohdazizshaikh/youtube. Do not access the old suspended account.

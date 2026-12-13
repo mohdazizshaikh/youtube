@@ -84,6 +84,8 @@ def build(source, increment, output):
             elif p.parent == Path('sql') and p.suffix == '.sql':
                 shutil.copyfile(increment/p, output/p)
         shutil.copyfile(increment/'recovery_030/sql/030_localized_private_upload.sql', output/'sql/030_reconstructed.sql')
+        (output/'sql/recovery').mkdir()
+        shutil.copyfile(ROOT/'sql/recovery/R006_fresh_narration.sql', output/'sql/recovery/R006_fresh_narration.sql')
         shutil.copyfile(__file__, output/'tools/build_recovery_runtime.py')
         shutil.copyfile(ROOT/'requirements.txt', output/'requirements.txt')
         # SQLite backup API includes committed WAL contents. The input is read-only.
@@ -128,10 +130,12 @@ def apply_staged(root):
             else:
                 c.executescript(sql)
             c.commit(); applied[f.name] = pin
+        recovery_sql=(root/'sql/recovery/R006_fresh_narration.sql').read_text(encoding='utf8')
+        c.executescript(recovery_sql);c.commit()
         check(c)
         if before != rows(c, tables):
             raise ValueError('Original table content changed; refusing recovery')
-        receipt = {'schema':'VIRALOS_RECOVERY_RUNTIME_R003','increment_manifest_sha256':INCREMENT_PIN,'schema_sha256':schema(c),'migrations':applied,'baseline_tables':len(tables),'baseline_rows':sum(x[0] for x in before.values()),'baseline_rows_preserved':True,'original_030_recovered':False,'original_015_029_recovered':False,'publication_authorized':False}
+        receipt = {'schema':'VIRALOS_RECOVERY_RUNTIME_R003','increment_manifest_sha256':INCREMENT_PIN,'schema_sha256':schema(c),'migrations':applied,'recovery_migrations':{'R006':digest(recovery_sql.encode())},'baseline_tables':len(tables),'baseline_rows':sum(x[0] for x in before.values()),'baseline_rows_preserved':True,'original_030_recovered':False,'original_015_029_recovered':False,'publication_authorized':False}
     (root/'runtime.json').write_text(json.dumps(receipt, indent=2)+'\n', encoding='utf8')
     return receipt
 

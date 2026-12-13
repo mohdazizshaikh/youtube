@@ -1,3 +1,7 @@
+# ViralOS — R006 fresh project and measured local narration
+
+Fresh manual projects and opt-in local scene narration with measured PCM timing and SRT are available in the isolated recovery runtime. 35 focused tests passed; eSpeak preview speech and synthetic Piper CLI protocol verified, no professional voice or publication acceptance. See [R006 tracker](docs/RECOVERY_INTEGRATION_R006.md).
+
 # ViralOS — R005 reviewed script to draft scenes
 
 The isolated recovery runtime now assembles exact R004 reviewed first scripts into claim-linked canonical draft scenes, with estimated timing, owner confirmation and verified readback. 34 focused tests passed; no publication authority. See [R005 tracker](docs/RECOVERY_INTEGRATION_R005.md). Exact Increment 093 remains separate; full acceptance pending.

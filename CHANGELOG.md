@@ -1,3 +1,8 @@
+# 2026-12-14 — R006 fresh projects and local narration
+
+- Create fresh manual projects on eligible channels; generate and persist opt-in offline narration, PCM timing and SRT; verify current source and output hashes.
+- Staged-only R006 schema; 35 focused cases passed. See docs/RECOVERY_INTEGRATION_R006.md.
+
 # 2026-12-14 — R005 reviewed script to draft scenes
 
 - Reuse recovered deterministic scene segmentation, validate current evidence and exact script spans.

@@ -1,3 +1,9 @@
+# ViralOS — R005 reviewed script to draft scenes
+
+The isolated recovery runtime now assembles exact R004 reviewed first scripts into claim-linked canonical draft scenes, with estimated timing, owner confirmation and verified readback. 34 focused tests passed; no publication authority. See [R005 tracker](docs/RECOVERY_INTEGRATION_R005.md). Exact Increment 093 remains separate; full acceptance pending.
+
+---
+
 # ViralOS — Recovery R004: fresh project research to reviewed script
 
 The isolated R003 runtime now supports offline owner-supplied RSS/Atom intake, exact evidence attachment, claim review and a first canonical script for existing manual projects without historical upload lineage. No external model, translation or publication. See [R004 engineering tracker](docs/RECOVERY_INTEGRATION_R004.md).

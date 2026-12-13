@@ -1,3 +1,9 @@
+# 2026-12-14 — R005 reviewed script to draft scenes
+
+- Reuse recovered deterministic scene segmentation, validate current evidence and exact script spans.
+- Add isolated preview/save endpoints and Workbench controls; persist canonical draft scenes and atomic production-state transition.
+- 34 focused tests passed; no new schema, upload authority or full acceptance. See docs/RECOVERY_INTEGRATION_R005.md.
+
 # 2026-12-14 — Recovery R004 fresh project research
 
 - Integrate five fresh-project research routes with recovered feed parser and deterministic narrative planner; preserve canonical source and script spans.

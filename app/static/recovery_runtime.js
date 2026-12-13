@@ -30,3 +30,10 @@ $('research-import').onclick=()=>run($('research-import'),()=>researchAction('im
 $('research-attach').onclick=()=>run($('research-attach'),()=>researchAction('attach',{source_version_id:$('research-source').value,exact_excerpt:$('claim-excerpt').value}));
 $('research-review').onclick=()=>run($('research-review'),()=>researchAction('review',{claim_id:$('research-claim').value,status:$('review-outcome').value}));
 $('research-draft').onclick=()=>run($('research-draft'),()=>researchAction('draft',{}));
+
+let sceneState=null;
+const sceneRoot=()=>'/api/recovery/projects/'+encodeURIComponent($('project').value)+'/scenes';
+function showScenes(data){sceneState=data;$('scene-result').textContent=JSON.stringify({locale:data.locale,timing:data.timing,seconds:data.estimated_duration_seconds,scenes:data.scenes.length?data.scenes.map(x=>JSON.parse(x.spec_json)):data.proposed_scenes},null,2);}
+$('project').addEventListener('change',()=>{sceneState=null;$('scene-result').replaceChildren();});
+$('scene-load').onclick=()=>run($('scene-load'),async()=>{sceneState=null;const path=sceneRoot();const data=await api(path);if(path===sceneRoot())showScenes(data);});
+$('scene-save').onclick=()=>run($('scene-save'),async()=>{if(!sceneState||sceneState.project_id!==$('project').value)throw Error('Load current scene preview first');const path=sceneRoot();const body={expected_snapshot_sha256:sceneState.snapshot_sha256,reviewer:$('reviewer').value,note:$('review-note').value,owner_confirmed:$('confirm-owner').checked};$('confirm-owner').checked=false;const data=await api(path,body);if(path===sceneRoot())showScenes(data);});

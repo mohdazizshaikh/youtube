@@ -3,7 +3,7 @@ import pytest
 from test_recovery_runtime import increment, populated, child, build
 
 
-@pytest.mark.parametrize("locale,excerpt", [("en-US", "The supplied report describes the original test observation."), ("hi-IN", "प्रस्तुत रिपोर्ट में परीक्षण के मूल अवलोकन का विवरण दिया गया है।")])
+@pytest.mark.parametrize("locale,excerpt", [("en-US", "The supplied report describes the original test observation."), ("hi-IN", "प्रस्तुत रिपोर्ट में परीक्षण के मूल अवलोकन का विवरण दिया गया है।"), ("en-IN", "The supplied report describes an original test observation with several distinct recorded details about the local experiment and the sequence of observations during the review of the original fixture documentation and its results.")])
 def test_fresh_project_research_to_script(tmp_path,populated,increment,locale,excerpt):
     source,pid=populated;root=tmp_path/'runtime';build(source,increment,root)
     # Existing fixture project already has a script; create a new manual project using its real plan structure.
@@ -28,7 +28,7 @@ with TestClient(create_app(),base_url='http://localhost') as c:
  assert post('draft').status_code==409
  feed={'feed_url':'https://example.org/feed','publisher':'Fixture publisher','locale':locale,'feed_xml':'<rss><channel><item><title>Fixture</title><link>https://example.org/item</link><description>'+excerpt+'</description></item></channel></rss>'}
  initial=get()['snapshot_sha256'];assert post('import-feed',**feed,owner_confirmed=False).status_code==409
- assert post('import-feed',**{**feed,'locale':'en-IN'}).status_code==409
+ assert post('import-feed',**{**feed,'locale':('en-US' if locale=='en-IN' else 'en-IN')}).status_code==409
  payload={'expected_snapshot_sha256':initial,'reviewer':'Owner','note':'Reviewed supplied evidence','owner_confirmed':True,**feed}
  with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:c.post(r+'/import-feed',json=payload),range(2)))
  assert sorted(a.status_code for a in results)==[200,409], [a.text for a in results];v=get();s=v['sources'][0];assert s['text_excerpt']==excerpt and not get(o)['sources'];assert post('import-feed',**feed).status_code==409
@@ -48,5 +48,25 @@ with TestClient(create_app(),base_url='http://localhost') as c:
  with db.read() as conn:
   script=db.one(conn,'SELECT * FROM scripts WHERE project_id=?',(new,));link=db.one(conn,'SELECT * FROM script_claim_links WHERE script_version_id=?',(script['script_version_id'],));assert script['script_text'][link['span_start']:link['span_end']]==s['text_excerpt'];assert conn.execute('SELECT count(*) FROM canonical_production_lineage').fetchone()[0]==0
   assert not conn.execute('PRAGMA foreign_key_check').fetchall()
+ scene='/api/recovery/projects/'+new+'/scenes';assert c.get('/api/recovery/projects/'+other+'/scenes').status_code==409
+ a=c.get(scene);assert a.status_code==200,a.text;preview=a.json();parts=preview['proposed_scenes'];assert len(parts)==(2 if locale=='en-IN' else 1);assert preview['timing']=='ESTIMATED_NOT_ALIGNED' and not preview['publication_authorized'];assert all(d['script_text'][x['span_start']:x['span_end']]==x['text'] and x['claim_ids']==[cl['claim_id']] for x in parts)
+ req={'expected_snapshot_sha256':preview['snapshot_sha256'],'reviewer':'Owner','note':'Reviewed exact draft scenes','owner_confirmed':True}
+ assert c.post(scene,json={**req,'owner_confirmed':False}).status_code==409
+ assert c.post(scene,json={**req,'expected_snapshot_sha256':'0'*64}).status_code==409
+ with db.transaction() as conn:conn.execute('UPDATE claims SET review_reason=? WHERE claim_id=?',('Changed review',cl['claim_id']))
+ assert c.get(scene).status_code==409
+ with db.transaction() as conn:conn.execute('UPDATE claims SET review_reason=? WHERE claim_id=?',('Reviewed supplied evidence',cl['claim_id']))
+ assert c.get(scene).json()['snapshot_sha256']==preview['snapshot_sha256']
+ with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:c.post(scene,json=req),range(2)))
+ assert sorted(a.status_code for a in results)==[200,409],[a.text for a in results]
+ saved=c.get(scene).json();assert not saved['proposed_scenes'] and len(saved['scenes'])==len(parts)
+ assert c.post(scene,json={**req,'expected_snapshot_sha256':saved['snapshot_sha256']}).status_code==409
+ with db.read() as conn:
+  assert db.one(conn,'SELECT status FROM content_projects WHERE project_id=?',(new,))['status']=='PRODUCING'
+  assert conn.execute('SELECT count(*) FROM canonical_production_lineage').fetchone()[0]==0
+  assert not conn.execute('PRAGMA foreign_key_check').fetchall()
+ with db.transaction() as conn:conn.execute('UPDATE scenes SET spec_sha256=? WHERE scene_id=?',('0'*64,saved['scenes'][0]['scene_id']))
+ assert c.get(scene).status_code==409
+ assert c.post(scene,json=req).status_code==409
 '''
     r=child(root,code,pid,locale,excerpt);assert r.returncode==0,r.stdout+r.stderr

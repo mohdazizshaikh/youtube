@@ -1,0 +1,179 @@
+"""R007: owner-supplied image/video assignment and offline narrated draft rendering."""
+import base64
+import binascii
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+from typing import Literal
+from fastapi import Response
+from pydantic import Field, StrictBool
+from PIL import Image
+from . import db, local_jobs, recovery_research as r, recovery_narration as n
+
+LIMIT = 2 * 1024 * 1024
+SLOT = threading.BoundedSemaphore(1)
+FPS = 25
+
+
+class Assign(r.Command):
+    scene_id: str = Field(min_length=1, max_length=100)
+    kind: Literal['IMAGE', 'VIDEO']
+    media_base64: str = Field(min_length=4, max_length=2796204)
+    attribution: str = Field(min_length=5, max_length=500)
+    rights_basis: Literal['OWNER_ORIGINAL', 'OWNER_LICENSED']
+    rights_confirmed: StrictBool
+
+
+def executable(name):
+    path = shutil.which(name)
+    if not path:
+        raise ValueError('LOCAL_FFMPEG_AND_FFPROBE_REQUIRED')
+    return path
+
+
+def run(name, args, timeout=30):
+    return subprocess.run([executable(name), *args], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=timeout).stdout
+
+
+def probe(path):
+    return json.loads(run('ffprobe', ['-v','error','-protocol_whitelist','file,pipe', '-show_streams','-show_format','-of','json',str(path)]))
+
+
+def input_media(raw, kind, folder):
+    if not 0 < len(raw) <= LIMIT:
+        raise ValueError('Media size limit')
+    if kind == 'IMAGE':
+        with Image.open(io.BytesIO(raw)) as im:
+            if im.format not in ('PNG','JPEG') or not 1 <= im.width <= 3840 or not 1 <= im.height <= 2160 or getattr(im,'n_frames',1)!=1:
+                raise ValueError('Only single bounded PNG/JPEG images')
+            im.load(); path=folder/'input.png'; im.convert('RGB').save(path)
+        return path
+    if raw[4:8] != b'ftyp':
+        raise ValueError('Only local MP4 video accepted')
+    path=folder/'input.mp4';path.write_bytes(raw)
+    info=probe(path); streams=info['streams']; videos=[s for s in streams if s['codec_type']=='video']
+    if len(videos)!=1 or videos[0]['codec_name'] not in ('h264','hevc','mpeg4') or not 1<=videos[0]['width']<=3840 or not 1<=videos[0]['height']<=2160 or not 0.1<=float(info['format']['duration'])<=60 or any(s['codec_type'] not in ('video','audio') for s in streams):
+        raise ValueError('Unsupported or oversized video')
+    # Decode a frame before acceptance. No source audio is used in composition.
+    run('ffmpeg',['-v','error','-xerror','-protocol_whitelist','file,pipe','-i',str(path),'-map','0:v:0','-frames:v','1','-f','null','-'])
+    return path
+
+
+def approved(b):
+    if not b.owner_confirmed or not b.reviewer.strip() or len(b.note.strip())<5:
+        r.fail('Explicit owner review required')
+
+
+def state(c,pid):
+    v=n.source(c,pid); narr,ndoc=n.saved(c,pid,v)
+    if not narr:r.fail('Generate reviewed narration first')
+    timing=ndoc['scene_timing']; ids=[x['scene_id'] for x in v['scenes']]
+    if [x['scene_id'] for x in timing]!=ids:r.fail('Narration scene order changed')
+    assets=[]
+    for row in db.many(c,'SELECT * FROM recovery_visual_assets WHERE project_id=? ORDER BY scene_id',(pid,)):
+        try:
+            d=json.loads(row['receipt_json'])
+            if (r.sha(row['receipt_json'])!=row['receipt_sha256'] or d['project_id']!=pid or d['scene_id']!=row['scene_id'] or d['scene_id'] not in ids or d['narration_sha256']!=narr['receipt_sha256'] or n.sha(row['media'])!=d['media_sha256'] or d['owner_rights_attested'] is not True or d['kind'] not in ('IMAGE','VIDEO')):raise ValueError('binding')
+        except (ValueError,KeyError,TypeError):r.fail('Visual asset integrity or source binding changed')
+        assets.append((row,d))
+    fmt=db.one(c,'SELECT format FROM content_projects WHERE project_id=?',(pid,))['format']
+    pin=r.sha(r.canon([fmt,narr['receipt_sha256'],[a[0]['receipt_sha256'] for a in assets]]))
+    saved=db.one(c,'SELECT * FROM recovery_visual_drafts WHERE project_id=?',(pid,)); draft=None
+    if saved:
+        try:
+            draft=json.loads(saved['receipt_json'])
+            if r.sha(saved['receipt_json'])!=saved['receipt_sha256'] or draft['snapshot_sha256']!=pin or draft['project_id']!=pid or draft['mp4_sha256']!=n.sha(saved['mp4']) or draft['publication_authorized'] is not False:raise ValueError('binding')
+        except (ValueError,KeyError,TypeError):r.fail('Draft integrity or source binding changed')
+    view={'project_id':pid,'format':fmt,'snapshot_sha256':pin,'scenes':timing,'assets':[a[1] for a in assets],'missing_scene_ids':[i for i in ids if i not in {a[1]['scene_id'] for a in assets}],'draft':draft,'publication_authorized':False}
+    return view,narr,ndoc,assets,saved
+
+
+def inspect(pid):
+    with db.read() as c:c.execute('BEGIN');return state(c,pid)[0]
+
+
+def assign(pid,b):
+    approved(b)
+    if not b.rights_confirmed or len(b.attribution.strip())<5:r.fail('Rights and attribution required')
+    try:
+        raw=base64.b64decode(b.media_base64,validate=True)
+        with tempfile.TemporaryDirectory(prefix='viralos-r007-') as temp:input_media(raw,b.kind,Path(temp))
+    except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError,Image.DecompressionBombError,binascii.Error):r.fail('Invalid or unsupported local visual media')
+    with db.transaction() as c:
+        v,narr,_,_,_=state(c,pid)
+        if v['snapshot_sha256']!=b.expected_snapshot_sha256 or v['draft'] or b.scene_id not in v['missing_scene_ids']:r.fail('Scene assignment changed or already exists; reload')
+        doc={'project_id':pid,'scene_id':b.scene_id,'kind':b.kind,'media_sha256':n.sha(raw),'narration_sha256':narr['receipt_sha256'],'attribution':b.attribution,'rights_basis':b.rights_basis,'owner_rights_attested':True,'reviewer':b.reviewer,'note':b.note,'publication_authorized':False}
+        text=r.canon(doc);c.execute('INSERT INTO recovery_visual_assets VALUES(?,?,?,?,?)',(pid,b.scene_id,text,r.sha(text),raw))
+        return state(c,pid)[0]
+
+
+def compose(narr,ndoc,assets,fmt):
+    if fmt not in ('SHORT','LONG'):raise ValueError('Unsupported project format')
+    deadline=time.monotonic()+180
+    def remaining():
+        left=deadline-time.monotonic()
+        if left<=0:raise ValueError('Composition time limit')
+        return min(30,left)
+    width,height=(360,640) if fmt=='SHORT' else (640,360)
+    rate=ndoc['voice']['sample_rate']; end=0
+    byid={d['scene_id']:(row,d) for row,d in assets}
+    with tempfile.TemporaryDirectory(prefix='viralos-r007-') as tmp:
+        root=Path(tmp);(root/'audio.wav').write_bytes(narr['wav']);segments=[]
+        for idx,t in enumerate(ndoc['scene_timing']):
+            row,d=byid[t['scene_id']];folder=root/str(idx);folder.mkdir();path=input_media(row['media'],d['kind'],folder)
+            target=(t['end_sample']*FPS+rate-1)//rate;count=target-end;end=target
+            if count<1:raise ValueError('Scene too short for draft frame rate')
+            segment=root/f's{idx}.mp4';loop=['-loop','1','-framerate',str(FPS)] if d['kind']=='IMAGE' else ['-stream_loop','-1']
+            run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe',*loop,'-i',str(path),'-map','0:v:0','-an','-vf',f'scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={FPS}','-frames:v',str(count),'-c:v','libx264','-threads','1','-preset','ultrafast','-pix_fmt','yuv420p',str(segment)],timeout=remaining())
+            segments.append(f"file '{segment.name}'\n")
+        (root/'segments.txt').write_text(''.join(segments),encoding='ascii'); out=root/'draft.mp4'
+        run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(root/'segments.txt'),'-i',str(root/'audio.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','96k','-movflags','+faststart',str(out)],timeout=remaining())
+        if out.stat().st_size>64*1024*1024:raise ValueError('Draft output limit')
+        info=probe(out);streams=info['streams']; video=next(s for s in streams if s['codec_type']=='video');audio=next(s for s in streams if s['codec_type']=='audio')
+        if (video['width'],video['height'])!=(width,height) or int(video['nb_frames'])!=end or abs(float(audio['duration'])-ndoc['sample_count']/rate)>0.15:raise ValueError('Output timing or format mismatch')
+        run('ffmpeg',['-v','error','-xerror','-i',str(out),'-map','0:v:0','-map','0:a:0','-f','null','-'],timeout=remaining())
+        return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True}
+
+
+def render(pid,b):
+    approved(b)
+    if not SLOT.acquire(blocking=False):r.fail('Local composition capacity busy')
+    try:
+        with db.read() as c:
+            c.execute('BEGIN');v,narr,ndoc,assets,_=state(c,pid)
+            if v['snapshot_sha256']!=b.expected_snapshot_sha256 or v['missing_scene_ids'] or v['draft']:r.fail('Complete current scene assignments required')
+            fmt=v['format']
+        try:raw,media=compose(narr,ndoc,assets,fmt)
+        except (ValueError,OSError,KeyError,TypeError,StopIteration,subprocess.SubprocessError,Image.DecompressionBombError):r.fail('Local visual draft composition failed; no output committed')
+        doc={'project_id':pid,'snapshot_sha256':v['snapshot_sha256'],'mp4_sha256':n.sha(raw),'media':media,'reviewer':b.reviewer,'note':b.note,'owner_visual_review_required':True,'publication_authorized':False}
+        with db.transaction() as c:
+            current=state(c,pid)[0]
+            if current['snapshot_sha256']!=v['snapshot_sha256'] or current['draft']:r.fail('Visual input changed or draft already saved')
+            text=r.canon(doc);c.execute('INSERT INTO recovery_visual_drafts VALUES(?,?,?,?,?)',(pid,text,r.sha(text),raw,local_jobs.now()))
+        return doc
+    finally:SLOT.release()
+
+
+def register(app):
+    root='/api/recovery/projects/{project_id}/visuals'
+    @app.get(root)
+    def get(project_id:str,response:Response):
+        response.headers['Cache-Control']='no-store';return inspect(project_id)
+    @app.post(root+'/assign',status_code=201)
+    def post(project_id:str,body:Assign,response:Response):
+        response.headers['Cache-Control']='no-store';return assign(project_id,body)
+    @app.post(root+'/render',status_code=201)
+    def draft(project_id:str,body:r.Command,response:Response):
+        response.headers['Cache-Control']='no-store';return render(project_id,body)
+    @app.get(root+'/draft.mp4')
+    def download(project_id:str):
+        with db.read() as c:
+            c.execute('BEGIN');v,_,_,_,row=state(c,project_id)
+            if not row:r.fail('Draft not found',404)
+            return Response(row['mp4'],media_type='video/mp4',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="draft.mp4"'})

@@ -1,3 +1,8 @@
+# 2026-12-14 — R007 visual draft composition
+
+- Add rights-attested local scene asset assignment, bounded FFmpeg mixed-media composition, verified MP4 download, staged schema and Workbench controls.
+- Verify 33 focused cases across three batches; no production release or original missing-migration recovery. See docs/RECOVERY_INTEGRATION_R007.md.
+
 # 2026-12-14 — R006 fresh projects and local narration
 
 - Create fresh manual projects on eligible channels; generate and persist opt-in offline narration, PCM timing and SRT; verify current source and output hashes.

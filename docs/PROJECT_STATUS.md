@@ -1,3 +1,7 @@
+## Recovery checkpoint R007 — 14 December 2026
+
+R001–R006 retained; R007 adds owner-attested local visual assignment and actual narrated draft MP4, tested in Hindi and English, portrait and landscape. 33 focused cases passed. Candidate branch unchanged in purpose; stable main remains 6054f71. See [R007 tracker](RECOVERY_INTEGRATION_R007.md). Automatic stock discovery, durable production jobs, full regression and acceptance remain pending.
+
 # Recovery integration status — 14 December 2026
 
 Stable main: `6054f71947be7d6f05b5cc3e7c7eb07554ff9966`. Candidate branch: `recovery/r001-r002-integration`. R001–R005 implemented; R006 adds fresh manual project creation and measured local narration drafts, with 35 focused cases passing. See [R006 tracker](RECOVERY_INTEGRATION_R006.md). Original migrations 015–030 missing; no full acceptance. Previous historical status below.

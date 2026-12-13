@@ -1,3 +1,7 @@
+## Recovery checkpoint R007 — 14 December 2026
+
+[R007 evidence](RECOVERY_INTEGRATION_R007.md): local rights-attested scene assets, mixed-media composition and draft integrity implemented on isolated runtime. All 55 package IDs and historical acceptance classifications retained. Next P0: durable job execution, stock provider discovery, asset revisions, production QC.
+
 ## Recovery checkpoint R006 — 14 December 2026
 
 [R006 evidence](RECOVERY_INTEGRATION_R006.md): staged fresh-project creation, evidence-to-script-to-scenes, local narration drafts and measured PCM/SRT integrated. Relevant work packages remain partial; original IDs and acceptance classifications below unchanged. Next P0: durable production jobs and stock/media composition.

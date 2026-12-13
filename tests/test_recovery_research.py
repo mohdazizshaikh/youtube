@@ -100,6 +100,27 @@ with TestClient(create_app(),base_url='http://localhost') as c:
  assert all(a['end_sample']==b['start_sample'] for a,b in zip(doc['scene_timing'],doc['scene_timing'][1:]))
  assert c.get(n).json()['result']==doc and c.post(n,json=reqn).status_code==409
  assert c.get('/api/recovery/projects/'+other+'/narration/narration.wav').status_code==409
+ if engine=='espeak':
+  import base64,subprocess
+  from PIL import Image
+  visual='/api/recovery/projects/'+new+'/visuals';v=c.get(visual);assert v.status_code==200,v.text;v=v.json();assert len(v['missing_scene_ids'])==len(parts)
+  def visual_req(state):return {**req,'expected_snapshot_sha256':state['snapshot_sha256']}
+  assert c.post(visual+'/render',json=visual_req(v)).status_code==409
+  image=io.BytesIO();Image.new('RGB',(96,64),(40,120,160)).save(image,format='PNG')
+  clip=Path('fixture-clip.mp4');subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=c=red:s=96x64:r=25','-t','0.4','-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(clip)],check=True)
+  for index,sceneid in enumerate(v['missing_scene_ids']):
+   current=c.get(visual).json();kind='VIDEO' if index==1 else 'IMAGE';raw=clip.read_bytes() if kind=='VIDEO' else image.getvalue()
+   payload={**visual_req(current),'scene_id':sceneid,'kind':kind,'media_base64':base64.b64encode(raw).decode(),'attribution':'Original generated test asset','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}
+   assert c.post(visual+'/assign',json={**payload,'rights_confirmed':False}).status_code==409
+   assert c.post(visual+'/assign',json={**payload,'media_base64':'YWFhYQ=='}).status_code==409
+   assert c.post(visual+'/assign',json={**payload,'scene_id':'wrong'}).status_code==409
+   a=c.post(visual+'/assign',json=payload);assert a.status_code==201,a.text
+   assert c.post(visual+'/assign',json=payload).status_code==409
+  v=c.get(visual).json();assert not v['missing_scene_ids'];assert c.post(visual+'/render',json={**visual_req(v),'expected_snapshot_sha256':'0'*64}).status_code==409
+  a=c.post(visual+'/render',json=visual_req(v));assert a.status_code==201,a.text;draft=a.json();assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
+  result=c.get(visual+'/draft.mp4');assert result.status_code==200 and hashlib.sha256(result.content).hexdigest()==draft['mp4_sha256'];assert c.post(visual+'/render',json=visual_req(v)).status_code==409
+  with db.transaction() as conn:conn.execute('UPDATE recovery_visual_assets SET media=? WHERE project_id=? AND scene_id=?',(b'x',new,v['assets'][0]['scene_id']))
+  assert c.get(visual+'/draft.mp4').status_code==409
  with db.transaction() as conn:conn.execute('UPDATE recovery_fresh_narration SET wav=? WHERE project_id=?',(b'x'*44,new))
  assert c.get(n+'/narration.wav').status_code==409
  with db.transaction() as conn:conn.execute('UPDATE scenes SET spec_sha256=? WHERE scene_id=?',('0'*64,saved['scenes'][0]['scene_id']))

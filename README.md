@@ -1,3 +1,7 @@
+# ViralOS — R007 local mixed-media narrated draft
+
+Assign owner-original/licensed image and MP4 assets to reviewed narrated scenes and render a local H.264/AAC draft with measured PCM timing, full decode and hash verification. 33 focused cases passed; no automatic stock discovery, durable render queue or publication authorization. See [R007 tracker](docs/RECOVERY_INTEGRATION_R007.md).
+
 # ViralOS — R006 fresh project and measured local narration
 
 Fresh manual projects and opt-in local scene narration with measured PCM timing and SRT are available in the isolated recovery runtime. 35 focused tests passed; eSpeak preview speech and synthetic Piper CLI protocol verified, no professional voice or publication acceptance. See [R006 tracker](docs/RECOVERY_INTEGRATION_R006.md).

@@ -91,8 +91,28 @@ with TestClient(create_app(),base_url='http://localhost') as c:
  assert c.post(n,json={**reqn,'expected_snapshot_sha256':'0'*64}).status_code==409
  if engine=='piper-fixture':
   model.write_bytes(b'changed fixture');assert c.post(n,json=reqn).status_code==409;reqn['expected_snapshot_sha256']=c.get(n).json()['snapshot_sha256']
- with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:c.post(n,json=reqn),range(2)))
- assert sorted(a.status_code for a in results)==[201,409],[a.text for a in results];doc=next(a.json() for a in results if a.status_code==201);assert doc['owner_voice_rights_attested'];assert doc['timing']=='MEASURED_SCENE_PCM_NOT_WORD_ALIGNED' and not doc['publication_authorized']
+ jobs='/api/recovery/projects/'+new+'/production-jobs'
+ def queue(kind,body):return c.post(jobs,json={**body,'kind':kind})
+ def job_action(jid,action,confirm=True):return c.post(jobs+'/'+jid+'/'+action,json={'owner_confirmed':confirm})
+ if engine=='espeak':
+  with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:queue('NARRATION',reqn),range(2)))
+  assert sorted(a.status_code for a in results)==[201,409],[a.text for a in results]
+  jid=next(a.json()['job_id'] for a in results if a.status_code==201)
+  assert job_action(jid,'run',False).status_code==409
+  assert job_action(jid,'cancel').json()['status']=='CANCELLED'
+  jid=queue('NARRATION',reqn).json()['job_id']
+  with db.transaction() as conn:conn.execute("UPDATE recovery_production_jobs SET status='RUNNING',attempts=1 WHERE job_id=?",(jid,))
+  assert job_action(jid,'run').json()['status']=='INTERRUPTED'
+  assert job_action(jid,'retry').json()['status']=='QUEUED'
+  assert job_action(jid,'run').json()['status']=='SUCCEEDED'
+  doc=c.get(n).json()['result'];assert doc['production_job_id']==jid
+  with db.transaction() as conn:conn.execute("UPDATE recovery_production_jobs SET status='RUNNING' WHERE job_id=?",(jid,))
+  assert job_action(jid,'run').json()['status']=='SUCCEEDED'
+  assert job_action(jid,'run').status_code==409
+ else:
+  with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:c.post(n,json=reqn),range(2)))
+  assert sorted(a.status_code for a in results)==[201,409],[a.text for a in results];doc=next(a.json() for a in results if a.status_code==201)
+ assert doc['owner_voice_rights_attested'];assert doc['timing']=='MEASURED_SCENE_PCM_NOT_WORD_ALIGNED' and not doc['publication_authorized']
  wav=c.get(n+'/narration.wav');assert wav.status_code==200 and hashlib.sha256(wav.content).hexdigest()==doc['wav_sha256']
  with wave.open(io.BytesIO(wav.content),'rb') as w:assert w.getnframes()==doc['sample_count'] and w.getframerate()==22050 and any(w.readframes(w.getnframes()))
  captions=c.get(n+'/captions.srt');assert captions.status_code==200 and hashlib.sha256(captions.content).hexdigest()==doc['captions_sha256'];assert len(doc['scene_timing'])==len(parts)
@@ -117,7 +137,7 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    a=c.post(visual+'/assign',json=payload);assert a.status_code==201,a.text
    assert c.post(visual+'/assign',json=payload).status_code==409
   v=c.get(visual).json();assert not v['missing_scene_ids'];assert c.post(visual+'/render',json={**visual_req(v),'expected_snapshot_sha256':'0'*64}).status_code==409
-  a=c.post(visual+'/render',json=visual_req(v));assert a.status_code==201,a.text;draft=a.json();assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
+  a=queue('RENDER',{**visual_req(v),'voice_rights_confirmed':False});assert a.status_code==201,a.text;renderjid=a.json()['job_id'];a=job_action(renderjid,'run');assert a.json()['status']=='SUCCEEDED',a.text;draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid;assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
   result=c.get(visual+'/draft.mp4');assert result.status_code==200 and hashlib.sha256(result.content).hexdigest()==draft['mp4_sha256'];assert c.post(visual+'/render',json=visual_req(v)).status_code==409
   with db.transaction() as conn:conn.execute('UPDATE recovery_visual_assets SET media=? WHERE project_id=? AND scene_id=?',(b'x',new,v['assets'][0]['scene_id']))
   assert c.get(visual+'/draft.mp4').status_code==409

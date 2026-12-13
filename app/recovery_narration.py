@@ -78,7 +78,7 @@ def inspect(pid):
         return {'result':None,'voice':voice,'snapshot_sha256':r.sha(r.canon([v['snapshot_sha256'],voice])),'blockers':[],'publication_authorized':False}
 
 
-def generate(pid,b):
+def generate(pid,b,*,job_binding=None):
     if not b.owner_confirmed or not b.voice_rights_confirmed or not b.reviewer.strip() or len(b.note.strip())<5:r.fail('Explicit owner and local voice rights confirmation required')
     if not SLOT.acquire(blocking=False):r.fail('Local narration capacity busy')
     try:
@@ -93,6 +93,7 @@ def generate(pid,b):
             if config(v['locale'])!=(paths,voice):raise ValueError('VOICE_CHANGED')
         except (ValueError,OSError,subprocess.SubprocessError,wave.Error,EOFError,TypeError):r.fail('Local narration failed; no output committed')
         doc={'project_id':pid,'scene_snapshot_sha256':v['snapshot_sha256'],'voice':voice,'wav_sha256':sha(wav),'captions_sha256':sha(captions),'scene_timing':timing,'sample_count':frames,'duration_ms':frames*1000//voice['sample_rate'],'timing':'MEASURED_SCENE_PCM_NOT_WORD_ALIGNED','reviewer':b.reviewer,'note':b.note,'owner_voice_rights_attested':True,'owner_listening_review_required':True,'publication_authorized':False}
+        if job_binding:doc.update(job_binding)
         with db.transaction() as c:
             fresh=source(c,pid)
             if fresh['snapshot_sha256']!=v['snapshot_sha256'] or saved(c,pid,fresh)[0]:r.fail('Scene input changed or narration already generated')
@@ -108,7 +109,9 @@ def register(app):
         response.headers['Cache-Control']='no-store';return inspect(project_id)
     @app.post(root,status_code=201)
     def post(project_id:str,body:Generate,response:Response):
-        response.headers['Cache-Control']='no-store';return generate(project_id,body)
+        from .recovery_production_jobs import worker_lock
+        response.headers['Cache-Control']='no-store'
+        with worker_lock():return generate(project_id,body)
     @app.get(root+'/{asset}')
     def download(project_id:str,asset:str):
         if asset not in ('narration.wav','captions.srt'):r.fail('Unknown narration asset',404)

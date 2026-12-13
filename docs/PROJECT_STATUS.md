@@ -1,3 +1,7 @@
+## Recovery checkpoint R008 — 14 December 2026
+
+R001–R007 retained. Durable local narration/render dispatch, interruption reconciliation and bounded retries implemented in isolated runtime; 37 focused tests passed. Operator-triggered only. See [R008 tracker](RECOVERY_INTEGRATION_R008.md). Automatic stock discovery, autonomous orchestration, asset revisions, full regression and external acceptance remain open. Stable main preserved.
+
 ## Recovery checkpoint R007 — 14 December 2026
 
 R001–R006 retained; R007 adds owner-attested local visual assignment and actual narrated draft MP4, tested in Hindi and English, portrait and landscape. 33 focused cases passed. Candidate branch unchanged in purpose; stable main remains 6054f71. See [R007 tracker](RECOVERY_INTEGRATION_R007.md). Automatic stock discovery, durable production jobs, full regression and acceptance remain pending.

@@ -141,7 +141,7 @@ def compose(narr,ndoc,assets,fmt):
         return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True}
 
 
-def render(pid,b):
+def render(pid,b,*,job_binding=None):
     approved(b)
     if not SLOT.acquire(blocking=False):r.fail('Local composition capacity busy')
     try:
@@ -152,6 +152,7 @@ def render(pid,b):
         try:raw,media=compose(narr,ndoc,assets,fmt)
         except (ValueError,OSError,KeyError,TypeError,StopIteration,subprocess.SubprocessError,Image.DecompressionBombError):r.fail('Local visual draft composition failed; no output committed')
         doc={'project_id':pid,'snapshot_sha256':v['snapshot_sha256'],'mp4_sha256':n.sha(raw),'media':media,'reviewer':b.reviewer,'note':b.note,'owner_visual_review_required':True,'publication_authorized':False}
+        if job_binding:doc.update(job_binding)
         with db.transaction() as c:
             current=state(c,pid)[0]
             if current['snapshot_sha256']!=v['snapshot_sha256'] or current['draft']:r.fail('Visual input changed or draft already saved')
@@ -170,7 +171,9 @@ def register(app):
         response.headers['Cache-Control']='no-store';return assign(project_id,body)
     @app.post(root+'/render',status_code=201)
     def draft(project_id:str,body:r.Command,response:Response):
-        response.headers['Cache-Control']='no-store';return render(project_id,body)
+        from .recovery_production_jobs import worker_lock
+        response.headers['Cache-Control']='no-store'
+        with worker_lock():return render(project_id,body)
     @app.get(root+'/draft.mp4')
     def download(project_id:str):
         with db.read() as c:

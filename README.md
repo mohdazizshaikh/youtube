@@ -1,3 +1,7 @@
+# ViralOS — R008 durable local production
+
+Queue exact reviewed narration/render commands, then explicitly dispatch, cancel, retry or reconcile interrupted jobs through the isolated Workbench. 37 focused tests passed; no unattended worker or publication authority. See [R008 tracker](docs/RECOVERY_INTEGRATION_R008.md).
+
 # ViralOS — R007 local mixed-media narrated draft
 
 Assign owner-original/licensed image and MP4 assets to reviewed narrated scenes and render a local H.264/AAC draft with measured PCM timing, full decode and hash verification. 33 focused cases passed; no automatic stock discovery, durable render queue or publication authorization. See [R007 tracker](docs/RECOVERY_INTEGRATION_R007.md).

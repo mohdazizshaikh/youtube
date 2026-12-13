@@ -1,3 +1,7 @@
+## Recovery checkpoint R008 — 14 December 2026
+
+[R008 evidence](RECOVERY_INTEGRATION_R008.md): durable local production commands, worker lock, retry/cancel and committed-output reconciliation. All 55 package IDs and prior classifications retained; no broad package fully accepted. Next P0: stock discovery, rights-aware selection, visual revisions and mastering.
+
 ## Recovery checkpoint R007 — 14 December 2026
 
 [R007 evidence](RECOVERY_INTEGRATION_R007.md): local rights-attested scene assets, mixed-media composition and draft integrity implemented on isolated runtime. All 55 package IDs and historical acceptance classifications retained. Next P0: durable job execution, stock provider discovery, asset revisions, production QC.

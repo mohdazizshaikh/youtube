@@ -1,3 +1,8 @@
+# 2026-12-14 — R008 durable local production jobs
+
+- Persist exact narration and render commands; add cross-process worker admission, crash reconciliation, bounded retry, cancellation and Workbench job controls.
+- 37 focused cases passed; original migrations and stable main preserved. See docs/RECOVERY_INTEGRATION_R008.md.
+
 # 2026-12-14 — R007 visual draft composition
 
 - Add rights-attested local scene asset assignment, bounded FFmpeg mixed-media composition, verified MP4 download, staged schema and Workbench controls.

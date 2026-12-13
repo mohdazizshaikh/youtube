@@ -26,8 +26,8 @@ def validate():
     r = json.loads(MARKER.read_text(encoding='utf8'))
     if r.get('schema') != 'VIRALOS_RECOVERY_RUNTIME_R003' or r.get('increment_manifest_sha256') != INCREMENT_PIN or r.get('publication_authorized') is not False:
         raise RuntimeError('Invalid recovery marker')
-    if not {'R006','R007'} <= set(r.get('recovery_migrations', {})):
-        raise RuntimeError('R007 staged schema required; build a new isolated runtime, preserve the prior copy')
+    if not {'R006','R007','R008'} <= set(r.get('recovery_migrations', {})):
+        raise RuntimeError('R008 staged schema required; build a new isolated runtime, preserve the prior copy')
     with closing(sqlite3.connect(DB)) as c:
         c.execute('PRAGMA foreign_keys=ON'); check(c)
         if schema(c) != r['schema_sha256']:
@@ -52,12 +52,13 @@ def create_app():
     if {(m,r.path) for r in selected for m in r.methods} != ALLOWED:
         raise RuntimeError('Recovered route contract changed')
     app.router.routes.extend(selected)
-    from . import recovery_research, recovery_scenes, recovery_projects, recovery_narration, recovery_visuals
+    from . import recovery_research, recovery_scenes, recovery_projects, recovery_narration, recovery_visuals, recovery_production_jobs
     recovery_research.register(app)
     recovery_scenes.register(app)
     recovery_projects.register(app)
     recovery_narration.register(app)
     recovery_visuals.register(app)
+    recovery_production_jobs.register(app)
     @app.get('/')
     def home():
         return FileResponse(ROOT/'app/static/recovery_runtime.html', headers={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
@@ -67,7 +68,7 @@ def create_app():
     @app.get('/api/recovery/runtime')
     def status(response: Response):
         response.headers['Cache-Control']='no-store'
-        return {'mode':'ISOLATED_OFFLINE_RECOVERY','publication_authorized':False,'route_count':len(ALLOWED),'fresh_research_route_count':5,'fresh_scene_route_count':2,'fresh_narration_route_count':3,'fresh_visual_route_count':4,'migration_count':len(validate()['migrations'])}
+        return {'mode':'ISOLATED_OFFLINE_RECOVERY','publication_authorized':False,'route_count':len(ALLOWED),'fresh_research_route_count':5,'fresh_scene_route_count':2,'fresh_narration_route_count':3,'fresh_visual_route_count':4,'production_job_route_count':3,'migration_count':len(validate()['migrations'])}
     class FeedPreview(BaseModel):
         feed_xml: str = Field(min_length=1,max_length=262144)
         feed_url: str = Field(min_length=8,max_length=2000)

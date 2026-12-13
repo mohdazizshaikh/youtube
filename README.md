@@ -1,3 +1,9 @@
+# ViralOS — Recovery R003: isolated populated production runtime
+
+Build a separate verified Increment 093 database clone, inspect the recovered production queue and preview local RSS/Atom feeds. Only offline allowlisted routes are active. Original missing migrations and full integration remain open. See [R003 engineering tracker](docs/RECOVERY_INTEGRATION_R003.md).
+
+---
+
 # ViralOS — Recovery R002: durable local preview audit
 
 Project-scoped durable queue for localized MP4 technical verification, manual execution, lease fencing, bounded retries and Workbench controls. No remote action. See [R002 implementation and tracking](docs/RECOVERY_INTEGRATION_R002.md). Original missing migrations and Increment 093 operational integration remain open.

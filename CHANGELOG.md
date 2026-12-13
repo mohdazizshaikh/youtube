@@ -1,3 +1,9 @@
+# 2026-12-14 — Recovery R003
+
+- Add verified populated database clone bridge with 58 staged migrations, original row preservation and separate recovery marker.
+- Activate allowlisted recovered offline queue/research routes and isolated operator page; no external provider or publication routes.
+- 60 fresh application regression and 34 isolated recovered research/queue cases passed; full historical/owner acceptance pending. See docs/RECOVERY_INTEGRATION_R003.md.
+
 # 2026-12-14 — Recovery R002
 
 - Add durable local preview audit jobs, event history, manual execution, lease fencing and bounded retry/cancel.

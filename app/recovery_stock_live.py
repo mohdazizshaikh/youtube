@@ -12,6 +12,7 @@ from . import db, recovery_research as r, recovery_stock as s, recovery_visuals 
 
 
 class Search(r.Command):
+    replace_existing: StrictBool = False
     scene_id: str = Field(min_length=1, max_length=100)
     kind: Literal['IMAGE', 'VIDEO']
     query: str = Field(min_length=3, max_length=160)
@@ -19,6 +20,7 @@ class Search(r.Command):
 
 
 class Acquire(r.Command):
+    replace_existing: StrictBool = False
     scene_id: str = Field(min_length=1, max_length=100)
     discovery_id: str = Field(min_length=1, max_length=100)
     discovery_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
@@ -73,7 +75,7 @@ def search(pid,b):
     if not key or len(key)>512 or not key.isascii() or any(c.isspace() or ord(c)<33 or ord(c)>126 for c in key):r.fail('Configure a valid local Pexels API key')
     with db.read() as c:
         c.execute('BEGIN');view,_,_,_,_=v.state(c,pid)
-        if view['snapshot_sha256']!=b.expected_snapshot_sha256 or b.scene_id not in view['missing_scene_ids'] or view['draft']:r.fail('Current unassigned scene required')
+        s.check_scene(view,b)
         if c.execute('SELECT count(*) FROM recovery_stock_discoveries WHERE project_id=?',(pid,)).fetchone()[0]>=s.MAX_HISTORY:r.fail('Discovery history limit reached')
     endpoint='/v1/search' if b.kind=='IMAGE' else '/v1/videos/search'
     raw=fetch('https://api.pexels.com'+endpoint+'?'+urlencode({'query':q,'orientation':'portrait' if view['format']=='SHORT' else 'landscape','per_page':12}),262144,('application/json',),key)
@@ -95,17 +97,17 @@ def acquire(pid,b):
     if not b.owner_reviewed_provider_and_licence:r.fail('Review selected provider page and licence first')
     with db.read() as c:
         c.execute('BEGIN');view,narr,_,_,_=v.state(c,pid)
-        if view['snapshot_sha256']!=b.expected_snapshot_sha256 or b.scene_id not in view['missing_scene_ids'] or view['draft']:r.fail('Current unassigned scene required')
+        s.check_scene(view,b)
         item=selection(c,pid,b,narr)
     kind=item['kind']
     try:address=s.url(item['media_url'], 'images.pexels.com' if kind=='IMAGE' else 'videos.pexels.com', '/photos/' if kind=='IMAGE' else '/video-files/')
     except ValueError:r.fail('Invalid selected media URL')
     raw=fetch(address,v.LIMIT,('image/jpeg','image/png') if kind=='IMAGE' else ('video/mp4',))
-    payload=v.Assign(**b.model_dump(exclude={'allow_network','discovery_id','discovery_sha256','result_id','owner_reviewed_provider_and_licence'}),kind=kind,media_base64=base64.b64encode(raw).decode('ascii'),attribution=f"Pexels — {item['creator']} — {item['landing_url']}"[:500],rights_basis='OWNER_LICENSED',rights_confirmed=True)
+    payload=v.Assign(**b.model_dump(exclude={'allow_network','discovery_id','discovery_sha256','result_id','owner_reviewed_provider_and_licence','replace_existing'}),kind=kind,media_base64=base64.b64encode(raw).decode('ascii'),attribution=f"Pexels — {item['creator']} — {item['landing_url']}"[:500],rights_basis='OWNER_LICENSED',rights_confirmed=True)
     def bind(c,narr):
         if selection(c,pid,b,narr)!=item:r.fail('Discovery selection changed')
         return dict(discovery_id=b.discovery_id,discovery_sha256=b.discovery_sha256,provider='PEXELS',result=item,owner_reviewed_provider_and_licence=True,owner_attested_local_bytes_match=False,local_bytes_provider_match_verified=False,downloaded_from_selected_url=True,download_sha256=n.sha(raw),download_url=address)
-    return v.assign(pid,payload,stock_binding=bind)
+    return v.assign(pid,payload,stock_binding=bind,replace=b.replace_existing)
 
 
 def register(app):

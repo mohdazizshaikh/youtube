@@ -194,7 +194,21 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   current=c.get(visual).json();replacement=io.BytesIO();Image.new('RGB',(96,64),(20,200,60)).save(replacement,format='PNG')
   replace={**visual_req(current),'scene_id':v['assets'][0]['scene_id'],'kind':'IMAGE','media_base64':base64.b64encode(replacement.getvalue()).decode(),'attribution':'Original replacement fixture','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}
   assert c.post(visual+'/replace',json={**replace,'rights_confirmed':False}).status_code==409
-  a=c.post(visual+'/replace',json=replace);assert a.status_code==201,a.text;revised=a.json();assert revised['draft'] is None and revised['snapshot_sha256']!=current['snapshot_sha256']
+  if locale=='en-IN':
+   # Real large PNG, mocked provider transport. Both history and current bytes stay hash-bound.
+   import random
+   pixels=random.Random(42).randbytes(1100*1000*3);large=io.BytesIO();Image.frombytes('RGB',(1100,1000),pixels).save(large,format='PNG');raw=large.getvalue();assert 2097152<len(raw)<8388608
+   photo={'id':91,'width':1100,'height':1000,'url':'https://www.pexels.com/photo/fixture-91/','photographer':'Fixture creator','photographer_url':'https://www.pexels.com/@fixture','alt':excerpt,'src':{'medium':'https://images.pexels.com/photos/91/fixture.png'}}
+   discovery={'provider_json':json.dumps({'photos':[photo]})};live_request={**visual_req(current),'scene_id':replace['scene_id'],'kind':'IMAGE','query':'fixture replacement','allow_network':True,'replace_existing':True}
+   assert c.post(stock+'/live-search',json={**live_request,'replace_existing':False}).status_code==409
+   a=c.post(stock+'/live-search',json=live_request);assert a.status_code==201,a.text;live_found=a.json()
+   acq={**visual_req(current),'scene_id':replace['scene_id'],'discovery_id':live_found['discovery_id'],'discovery_sha256':live_found['record_sha256'],'result_id':91,'allow_network':True,'owner_reviewed_provider_and_licence':True,'replace_existing':True}
+   assert c.post(stock+'/live-acquire',json={**acq,'replace_existing':False}).status_code==409
+   a=c.post(stock+'/live-acquire',json=acq);assert a.status_code==201,a.text;revised=a.json();assert next(x for x in revised['assets'] if x['scene_id']==replace['scene_id'])['media_sha256']==hashlib.sha256(raw).hexdigest()
+   assert c.post(stock+'/live-acquire',json=acq).status_code==409
+  else:
+   a=c.post(visual+'/replace',json=replace);assert a.status_code==201,a.text;revised=a.json()
+  assert revised['draft'] is None and revised['snapshot_sha256']!=current['snapshot_sha256']
   assert c.get(visual+'/draft.mp4').status_code==404 and c.post(visual+'/replace',json=replace).status_code==409
   history=c.get(visual+'/revisions');assert history.status_code==200,history.text;record=history.json()['revisions'][0];assert record['prior_draft_receipt']==draft
   with db.read() as conn:
@@ -202,6 +216,15 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   a=queue('RENDER',{**visual_req(revised),'voice_rights_confirmed':False});assert a.status_code==201,a.text;jid2=a.json()['job_id']
   assert c.post(visual+'/replace',json={**replace,'expected_snapshot_sha256':revised['snapshot_sha256']}).status_code==409
   assert job_action(jid2,'run').json()['status']=='SUCCEEDED';newdraft=c.get(visual).json()['draft'];assert newdraft['mp4_sha256']!=draft['mp4_sha256']
+  if locale=='en-IN':
+   latest=c.get(visual).json();disc={**visual_req(latest),'scene_id':replace['scene_id'],'kind':'IMAGE','query':'fixture offline replacement','provider_json':discovery['provider_json'],'replace_existing':True}
+   a=c.post(stock,json=disc);assert a.status_code==201,a.text;found=a.json()
+   select={**replace,**visual_req(latest),'rights_basis':'OWNER_LICENSED','discovery_id':found['discovery_id'],'discovery_sha256':found['record_sha256'],'result_id':91,'owner_reviewed_provider_and_licence':True,'owner_attested_local_bytes_match':True,'replace_existing':True}
+   assert c.post(stock+'/select',json={**select,'owner_attested_local_bytes_match':False}).status_code==409
+   a=c.post(stock+'/select',json=select);assert a.status_code==201,a.text
+   with db.read() as conn:
+    saved_big=db.one(conn,'SELECT prior_asset FROM recovery_visual_revisions WHERE project_id=? AND length(prior_asset)>2097152',(new,));assert saved_big['prior_asset']==raw
+   assert c.get(visual+'/draft.mp4').status_code==404
   with db.transaction() as conn:conn.execute('UPDATE recovery_visual_assets SET media=? WHERE project_id=? AND scene_id=?',(b'x',new,v['assets'][0]['scene_id']))
   assert c.get(visual+'/draft.mp4').status_code==409
  with db.transaction() as conn:conn.execute('UPDATE recovery_fresh_narration SET wav=? WHERE project_id=?',(b'x'*44,new))

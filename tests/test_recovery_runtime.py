@@ -118,3 +118,43 @@ def test_preserves_real_preview_candidate_and_job(tmp_path,actual_preview,increm
         assert conn.execute('SELECT state FROM recovery_audit_jobs').fetchone()[0]=='SUCCEEDED'
         assert conn.execute('SELECT count(*) FROM recovery_audit_events').fetchone()[0]==3
     assert hashlib.sha256(source.read_bytes()).hexdigest()==old
+
+
+@pytest.mark.parametrize('old_version',['R010','R012'])
+def test_clone_upgrade_preserves_populated_rows(tmp_path,populated,increment,old_version):
+    from tools.upgrade_recovery_runtime import upgrade, tables
+    from tools.build_recovery_runtime import rows, schema
+    source,pid=populated;old=tmp_path/'old';new=tmp_path/'new'
+    marker=build(source,increment,old,reference_r012=True)
+    with sqlite3.connect(old/'runtime.sqlite') as c:
+        c.execute('PRAGMA foreign_keys=ON')
+        c.execute("INSERT INTO recovery_production_jobs(job_id,project_id,kind,command_json,command_sha256,status,created_at,updated_at) VALUES(?,?,'NARRATION','{}',?,'CANCELLED','t','t')",('j',pid,'a'*64))
+        c.execute("INSERT INTO recovery_production_events(job_id,status,detail,created_at) VALUES('j','CANCELLED','fixture','t')")
+        c.execute("INSERT INTO recovery_fresh_narration VALUES(?,'{}',?,?,'captions','t')",(pid,'b'*64,b'W'*100))
+        if old_version=='R010':
+            c.execute('DROP TABLE recovery_pipeline_steps');marker['recovery_migrations'].pop('R012')
+        else:
+            c.execute("INSERT INTO recovery_pipeline_steps VALUES('step',?,'NARRATION','{}',?,'t','LINKED','j')",(pid,'a'*64))
+        marker['schema_sha256']=schema(c);names=tables(c);before=rows(c,names)
+    (old/'runtime.json').write_text(json.dumps(marker))
+    old_hash=hashlib.sha256((old/'runtime.sqlite').read_bytes()).hexdigest()
+    with pytest.raises(ValueError,match='Stop the source'):upgrade(old,increment,new)
+    report=upgrade(old,increment,new,source_stopped=True)
+    assert report['upgrade']['from']==old_version and report['upgrade']['source_snapshot_preserved']
+    assert 'R013' in report['recovery_migrations'] and hashlib.sha256((old/'runtime.sqlite').read_bytes()).hexdigest()==old_hash
+    with sqlite3.connect(new/'runtime.sqlite') as c:
+        assert rows(c,names)==before and schema(c)==report['schema_sha256']
+        assert c.execute("SELECT sql FROM sqlite_master WHERE name='recovery_visual_assets'").fetchone()[0].find('8388608')>0
+    result=child(new,'from app.recovery_runtime import create_app;create_app()');assert result.returncode==0,result.stderr
+    with pytest.raises(ValueError,match='New output'):upgrade(old,increment,new,source_stopped=True)
+
+
+def test_clone_upgrade_rejects_forged_schema_marker(tmp_path,populated,increment):
+    from tools.upgrade_recovery_runtime import upgrade
+    from tools.build_recovery_runtime import schema
+    source,_=populated;old=tmp_path/'old';new=tmp_path/'new';marker=build(source,increment,old,reference_r012=True)
+    with sqlite3.connect(old/'runtime.sqlite') as c:
+        c.execute('CREATE TABLE unrecognized(x)');marker['schema_sha256']=schema(c)
+    (old/'runtime.json').write_text(json.dumps(marker))
+    with pytest.raises(ValueError,match='trusted reference'):upgrade(old,increment,new,source_stopped=True)
+    assert not new.exists()

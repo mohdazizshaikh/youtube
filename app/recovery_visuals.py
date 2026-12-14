@@ -15,7 +15,7 @@ from pydantic import Field, StrictBool
 from PIL import Image
 from . import db, local_jobs, recovery_research as r, recovery_narration as n
 
-LIMIT = 2 * 1024 * 1024
+LIMIT = 8 * 1024 * 1024
 SLOT = threading.BoundedSemaphore(1)
 FPS = 25
 
@@ -23,7 +23,7 @@ FPS = 25
 class Assign(r.Command):
     scene_id: str = Field(min_length=1, max_length=100)
     kind: Literal['IMAGE', 'VIDEO']
-    media_base64: str = Field(min_length=4, max_length=2796204)
+    media_base64: str = Field(min_length=4, max_length=4 * ((LIMIT + 2) // 3))
     attribution: str = Field(min_length=5, max_length=500)
     rights_basis: Literal['OWNER_ORIGINAL', 'OWNER_LICENSED']
     rights_confirmed: StrictBool

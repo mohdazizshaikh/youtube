@@ -26,8 +26,8 @@ def validate():
     r = json.loads(MARKER.read_text(encoding='utf8'))
     if r.get('schema') != 'VIRALOS_RECOVERY_RUNTIME_R003' or r.get('increment_manifest_sha256') != INCREMENT_PIN or r.get('publication_authorized') is not False:
         raise RuntimeError('Invalid recovery marker')
-    if not {'R006','R007','R008','R009','R010','R012'} <= set(r.get('recovery_migrations', {})):
-        raise RuntimeError('R012 staged schema required; build a new isolated runtime, preserve the prior copy')
+    if not {'R006','R007','R008','R009','R010','R012','R013'} <= set(r.get('recovery_migrations', {})):
+        raise RuntimeError('R013 staged schema required; build or clone-upgrade an isolated runtime')
     with closing(sqlite3.connect(DB)) as c:
         c.execute('PRAGMA foreign_keys=ON'); check(c)
         if schema(c) != r['schema_sha256']:

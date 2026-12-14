@@ -1,3 +1,7 @@
+## Recovery checkpoint R013 — 15 December 2026
+
+[R013 evidence](RECOVERY_INTEGRATION_R013.md): staged clone upgrade, bounded larger media, reviewed stock replacement and render invalidation. All 55 historical IDs and classifications preserved. Next P0: full recovered dependency integration and cross-stage continuation; P1: HD rendering, creative motion, professional voice and mastering. No broad package closed.
+
 ## Recovery checkpoint R012 — 15 December 2026
 
 [R012 evidence](RECOVERY_INTEGRATION_R012.md): reviewed stage checkpoints and automatic job materialization. All 55 package IDs and historical classifications retained. Next P0: staged upgrade, reviewed stock replacement, larger media and integrated dependency. No broad package closed.

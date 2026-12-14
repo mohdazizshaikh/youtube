@@ -1,3 +1,7 @@
+# ViralOS — R013 staged runtime upgrade and larger stock replacements
+
+Copy-upgrade exact R010/R012 staged databases, retain existing SQLite rows and BLOBs, and acquire reviewed stock replacements up to 8 MiB. 65 distinct focused cases passed; provider mocked, actual FFmpeg. See [R013 tracker](docs/RECOVERY_INTEGRATION_R013.md).
+
 # ViralOS — R012 approved pipeline checkpoints
 
 Persistent exact-input narration/render approvals, atomic worker job materialization and project pipeline status. 61 distinct focused cases passed; human rights/review gates and no publication retained. See [R012 tracker](docs/RECOVERY_INTEGRATION_R012.md).

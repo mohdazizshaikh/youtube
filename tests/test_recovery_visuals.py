@@ -31,3 +31,24 @@ def test_landscape_image_video_composition(tmp_path):
     for t,channel in [('0.2',2),('0.8',0)]:
         rgb=subprocess.check_output(['ffmpeg','-v','error','-ss',t,'-i',str(out),'-frames:v','1','-vf','crop=2:2:320:180','-pix_fmt','rgb24','-f','rawvideo','-'])
         assert rgb[channel]>150 and rgb[(channel+2)%3]<80
+
+
+def test_large_media_migration_preserves_existing_bytes_and_history():
+    import sqlite3
+    from tools.build_recovery_runtime import ROOT, apply_r013
+    from app.recovery_visuals import LIMIT
+    with sqlite3.connect(':memory:') as c:
+        c.execute('PRAGMA foreign_keys=ON')
+        c.executescript("CREATE TABLE content_projects(project_id TEXT PRIMARY KEY);CREATE TABLE scenes(scene_id TEXT PRIMARY KEY);INSERT INTO content_projects VALUES('p');INSERT INTO scenes VALUES('s');")
+        for name in ('R007_visual_draft.sql','R010_visual_revisions.sql'):
+            c.executescript((ROOT/'sql/recovery'/name).read_text())
+        c.execute("INSERT INTO recovery_visual_assets(rowid,project_id,scene_id,receipt_json,receipt_sha256,media) VALUES(17,'p','s','{}',?,?)",('a'*64,b'old'))
+        c.execute("INSERT INTO recovery_visual_revisions(rowid,revision_id,project_id,scene_id,record_json,record_sha256,prior_asset) VALUES(31,'r','p','s','{}',?,?)",('b'*64,b'prior'))
+        c.commit();apply_r013(c,ROOT)
+        assert c.execute('SELECT rowid,media FROM recovery_visual_assets').fetchone()==(17,b'old')
+        assert c.execute('SELECT rowid,prior_asset FROM recovery_visual_revisions').fetchone()==(31,b'prior')
+        c.execute('UPDATE recovery_visual_assets SET media=?',(b'x'*LIMIT,))
+        with pytest.raises(sqlite3.IntegrityError):c.execute('UPDATE recovery_visual_assets SET media=?',(b'x'*(LIMIT+1),))
+        c.execute("INSERT INTO recovery_visual_revisions(revision_id,project_id,scene_id,record_json,record_sha256,prior_asset) VALUES('big','p','s','{}',?,?)",('c'*64,b'y'*LIMIT))
+        with pytest.raises(sqlite3.IntegrityError):c.execute('DELETE FROM recovery_visual_revisions')
+        assert not c.execute('PRAGMA foreign_key_check').fetchall()

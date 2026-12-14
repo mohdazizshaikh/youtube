@@ -13,6 +13,7 @@ MAX_HISTORY = 24
 
 
 class Discover(r.Command):
+    replace_existing: StrictBool = False
     scene_id: str = Field(min_length=1, max_length=100)
     kind: Literal['IMAGE', 'VIDEO']
     query: str = Field(min_length=3, max_length=160)
@@ -20,6 +21,7 @@ class Discover(r.Command):
 
 
 class Select(v.Assign):
+    replace_existing: StrictBool = False
     discovery_id: str = Field(min_length=1, max_length=100)
     discovery_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
     result_id: int = Field(strict=True, gt=0, le=2**53-1)
@@ -103,6 +105,13 @@ def checked(row):
     except (ValueError,KeyError,TypeError):r.fail('Stock discovery integrity failure')
 
 
+def check_scene(view,b):
+    missing = b.scene_id in view['missing_scene_ids']
+    assigned = any(a['scene_id']==b.scene_id for a in view['assets'])
+    if view['snapshot_sha256']!=b.expected_snapshot_sha256 or not (assigned if b.replace_existing else missing and not view['draft']):
+        r.fail('Current scene and explicit assignment/replacement mode required')
+
+
 def discover(pid,b,*,live=False):
     v.approved(b)
     try:q=clean(b.query,160)
@@ -110,7 +119,7 @@ def discover(pid,b,*,live=False):
     if len(q)<3:r.fail('Invalid search query',422)
     with db.transaction() as c:
         view,narr,_,_,_=v.state(c,pid)
-        if view['snapshot_sha256']!=b.expected_snapshot_sha256 or view['draft'] or b.scene_id not in view['missing_scene_ids']:r.fail('Current unassigned scene required')
+        check_scene(view,b)
         if c.execute('SELECT count(*) FROM recovery_stock_discoveries WHERE project_id=?',(pid,)).fetchone()[0]>=MAX_HISTORY:r.fail('Discovery history limit reached')
         scene=next(s for s in n.source(c,pid)['scenes'] if s['scene_id']==b.scene_id)
         timing=next(s for s in view['scenes'] if s['scene_id']==b.scene_id)
@@ -127,7 +136,7 @@ def select(pid,b):
         d=checked(row);item=next((x for x in d['results'] if x['result_id']==b.result_id),None)
         if d['record_sha256']!=b.discovery_sha256 or d['narration_sha256']!=narr['receipt_sha256'] or not item or item['kind']!=b.kind:r.fail('Discovery selection changed')
         return {'discovery_id':b.discovery_id,'discovery_sha256':b.discovery_sha256,'provider':'PEXELS','result':item,'owner_reviewed_provider_and_licence':True,'owner_attested_local_bytes_match':True,'local_bytes_provider_match_verified':False}
-    return v.assign(pid,b,stock_binding=bind)
+    return v.assign(pid,b,stock_binding=bind,replace=b.replace_existing)
 
 
 def verify_provenance(c, doc):

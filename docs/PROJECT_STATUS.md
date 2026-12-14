@@ -1,3 +1,7 @@
+## Recovery checkpoint R013 — 15 December 2026
+
+[R013 tracker](RECOVERY_INTEGRATION_R013.md): 65 distinct focused cases passed. Stopped R010/R012 SQLite snapshots can be cloned to R013 with row preservation; 8 MiB visual assets and reviewed stock replacements supported. Actual owner upgrade, live provider, professional output, integrated dependency and full acceptance remain open.
+
 ## Recovery checkpoint R012 — 15 December 2026
 
 [R012 tracker](RECOVERY_INTEGRATION_R012.md): 61 distinct focused cases passed; durable approval checkpoints and automatic job creation/dispatch with explicit exact input review. Prior staged data upgrade, automatic review-free workflows, professional output and external acceptance remain open.

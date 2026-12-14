@@ -1,3 +1,8 @@
+# 2026-12-15 — R013 staged upgrade and larger stock replacements
+
+- Add copy-based verified R010/R012 runtime upgrade, separate R013 visual BLOB migration, explicit stock replacement mode and Workbench controls.
+- 65 distinct focused cases passed; no original migration history invented or publication authorized. See docs/RECOVERY_INTEGRATION_R013.md.
+
 # 2026-12-15 — R012 approved pipeline checkpoints
 
 - Persist exact input approvals and link worker-created jobs atomically; add status, cancellation and Workbench controls.

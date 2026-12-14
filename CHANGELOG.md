@@ -1,3 +1,8 @@
+# 2026-12-15 — R014 Full HD visual production
+
+- Add profile-bound 1080p portrait/landscape rendering, crop and in-shot fades, Workbench selection and legacy command compatibility.
+- 69 distinct focused cases passed; no full production acceptance or publication authority. See docs/RECOVERY_INTEGRATION_R014.md.
+
 # 2026-12-15 — R013 staged upgrade and larger stock replacements
 
 - Add copy-based verified R010/R012 runtime upgrade, separate R013 visual BLOB migration, explicit stock replacement mode and Workbench controls.

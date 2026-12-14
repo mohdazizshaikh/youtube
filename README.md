@@ -1,3 +1,7 @@
+# ViralOS — R014 Full HD visual production
+
+Choose preview, Full HD fit or Full HD cinematic crop/fades on the next reviewed render. Existing R013 schema and legacy job hashes retained. 69 distinct focused tests passed. See [R014 tracker](docs/RECOVERY_INTEGRATION_R014.md).
+
 # ViralOS — R013 staged runtime upgrade and larger stock replacements
 
 Copy-upgrade exact R010/R012 staged databases, retain existing SQLite rows and BLOBs, and acquire reviewed stock replacements up to 8 MiB. 65 distinct focused cases passed; provider mocked, actual FFmpeg. See [R013 tracker](docs/RECOVERY_INTEGRATION_R013.md).

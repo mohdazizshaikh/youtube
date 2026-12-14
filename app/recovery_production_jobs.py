@@ -10,6 +10,12 @@ from . import db, local_jobs, recovery_research as r, recovery_narration as n, r
 
 class Enqueue(n.Generate):
     kind: Literal['NARRATION', 'RENDER']
+    render_profile: v.Profile = 'PREVIEW'
+
+
+def command_text(b):
+    # Legacy R012 approvals must retain their byte-identical command hash.
+    return r.canon(b.model_dump(exclude={'render_profile'} if b.render_profile=='PREVIEW' else set()))
 
 
 class Confirm(BaseModel):
@@ -63,6 +69,7 @@ def public(c,row):
 def preflight(pid,b):
     v.approved(b)
     if b.kind=='NARRATION':
+        if b.render_profile!='PREVIEW':r.fail('Render profile applies only to video jobs')
         if not b.voice_rights_confirmed:r.fail('Voice rights confirmation required')
         state=n.inspect(pid)
         if state['blockers'] or state.get('snapshot_sha256')!=b.expected_snapshot_sha256:r.fail('Narration unavailable or changed')
@@ -72,7 +79,7 @@ def preflight(pid,b):
 
 
 def enqueue_in_transaction(c,pid,b):
-    text=r.canon(b.model_dump());jid=r.uid();now=local_jobs.now()
+    text=command_text(b);jid=r.uid();now=local_jobs.now()
     if db.one(c,"SELECT job_id FROM recovery_production_jobs WHERE project_id=? AND kind=? AND status IN ('QUEUED','RUNNING')",(pid,b.kind)):r.fail('Active production job already exists')
     c.execute('INSERT INTO recovery_production_jobs(job_id,project_id,kind,command_json,command_sha256,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',(jid,pid,b.kind,text,r.sha(text),'QUEUED',now,now))
     event(c,jid,'QUEUED','Owner confirmed exact input')

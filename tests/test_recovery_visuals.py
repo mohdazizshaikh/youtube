@@ -52,3 +52,31 @@ def test_large_media_migration_preserves_existing_bytes_and_history():
         c.execute("INSERT INTO recovery_visual_revisions(revision_id,project_id,scene_id,record_json,record_sha256,prior_asset) VALUES('big','p','s','{}',?,?)",('c'*64,b'y'*LIMIT))
         with pytest.raises(sqlite3.IntegrityError):c.execute('DELETE FROM recovery_visual_revisions')
         assert not c.execute('PRAGMA foreign_key_check').fetchall()
+
+
+@pytest.mark.parametrize('fmt,profile,size',[('LONG','FULL_HD',(1920,1080)),('SHORT','FULL_HD_CINEMATIC',(1080,1920))])
+@pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'),reason='Local FFmpeg required')
+def test_full_hd_profiles(tmp_path,fmt,profile,size):
+    wav=io.BytesIO()
+    with wave.open(wav,'wb') as w:
+        w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050);w.writeframes(b'\x00\x01'*22050)
+    image=io.BytesIO();Image.new('RGB',(96,64),'blue').save(image,'PNG')
+    clip=tmp_path/'clip.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=c=red:s=96x64:r=25','-t','0.2','-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(clip)],check=True)
+    raw,receipt=compose({'wav':wav.getvalue()},{'voice':{'sample_rate':22050},'sample_count':22050,'scene_timing':[{'scene_id':'a','end_sample':11025},{'scene_id':'b','end_sample':22050}]},[({'media':image.getvalue()},{'scene_id':'a','kind':'IMAGE'}),({'media':clip.read_bytes()},{'scene_id':'b','kind':'VIDEO'})],fmt,profile)
+    assert (receipt['width'],receipt['height'])==size and receipt['frames']==25
+    assert receipt['render_profile']==profile and receipt['full_decode_passed']
+    out=tmp_path/'hd.mp4';out.write_bytes(raw)
+    def pixel(t):
+        return subprocess.check_output(['ffmpeg','-v','error','-ss',t,'-i',str(out),'-frames:v','1','-vf',f'crop=2:2:{size[0]//2}:{size[1]//2}','-pix_fmt','rgb24','-f','rawvideo','-'])
+    assert pixel('0.24')[2]>150 and pixel('0.76')[0]>150
+    if profile=='FULL_HD_CINEMATIC':assert max(pixel('0'))<30 and receipt['in_shot_fades']
+
+
+def test_profile_validation():
+    from app.recovery_visuals import profile_settings,shot_filter,Render
+    from pydantic import ValidationError
+    assert profile_settings('SHORT','PREVIEW')==(360,640)
+    assert 'fade=' not in shot_filter(1080,1920,2,'FULL_HD_CINEMATIC')
+    with pytest.raises(ValueError):profile_settings('SHORT','unknown')
+    with pytest.raises(ValidationError):Render(expected_snapshot_sha256='a'*64,reviewer='Owner',note='Review footage',owner_confirmed=True,render_profile='4K')

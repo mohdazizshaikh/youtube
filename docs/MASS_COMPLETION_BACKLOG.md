@@ -1,3 +1,7 @@
+## Recovery checkpoint R014 — 15 December 2026
+
+[R014 evidence](RECOVERY_INTEGRATION_R014.md): Full HD fit/crop with bounded fades and legacy job compatibility. All 55 historical IDs and classifications preserved. Remaining P0: recovered dependency integration and cross-stage continuation; P1: advanced motion, non-destructive profile rerender, professional voice/alignment and mastering. No broad package closed.
+
 ## Recovery checkpoint R013 — 15 December 2026
 
 [R013 evidence](RECOVERY_INTEGRATION_R013.md): staged clone upgrade, bounded larger media, reviewed stock replacement and render invalidation. All 55 historical IDs and classifications preserved. Next P0: full recovered dependency integration and cross-stage continuation; P1: HD rendering, creative motion, professional voice and mastering. No broad package closed.

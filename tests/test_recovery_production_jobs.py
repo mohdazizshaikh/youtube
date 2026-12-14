@@ -148,3 +148,18 @@ def test_pipeline_stale_and_busy(queue,monkeypatch):
     result=p.advance('p');assert result['created']==0 and result['outcomes'][0]['outcome']=='BLOCKED_REVIEW_REQUIRED'
     with db.read() as c:assert p.get(c,'p',a['step_id'])['status']=='PENDING' and not c.execute('SELECT * FROM recovery_production_jobs').fetchall()
     assert p.cancel('p',a['step_id'])['status']=='CANCELLED'
+
+
+def test_legacy_and_hd_checkpoint_command_binding(queue):
+    from app import recovery_pipeline as p, recovery_research as r
+    legacy=queue.model_dump(exclude={'render_profile'})
+    assert j.command_text(queue)==r.canon(legacy)
+    a=p.approve('p',queue)
+    hd=j.Enqueue.model_validate({**legacy,'kind':'RENDER','render_profile':'FULL_HD_CINEMATIC'})
+    b=p.approve('other',hd)
+    assert p.advance(None)['created']==2
+    with db.read() as c:
+        for pid,step,profile in [('p',a,'PREVIEW'),('other',b,'FULL_HD_CINEMATIC')]:
+            linked=p.get(c,pid,step['step_id']);job=j.get(c,pid,linked['job_id'])
+            assert job['command_sha256']==step['command_sha256']
+            assert j.command(job).render_profile==profile

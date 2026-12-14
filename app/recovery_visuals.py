@@ -18,6 +18,30 @@ from . import db, local_jobs, recovery_research as r, recovery_narration as n
 LIMIT = 8 * 1024 * 1024
 SLOT = threading.BoundedSemaphore(1)
 FPS = 25
+Profile = Literal['PREVIEW', 'FULL_HD', 'FULL_HD_CINEMATIC']
+
+
+class Render(r.Command):
+    render_profile: Profile = 'PREVIEW'
+
+
+def profile_settings(fmt, profile):
+    if fmt not in ('SHORT','LONG') or profile not in ('PREVIEW','FULL_HD','FULL_HD_CINEMATIC'):
+        raise ValueError('Unsupported render format or profile')
+    width,height=(360,640) if fmt=='SHORT' else (640,360)
+    if profile!='PREVIEW':width,height=width*3,height*3
+    return width,height
+
+
+def shot_filter(width,height,count,profile):
+    if profile=='FULL_HD_CINEMATIC':
+        # In-shot fades, not overlapping transitions: narration timing stays exact.
+        fade=min(6,(count-1)//3)
+        filters=f'scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1,fps={FPS}'
+        if fade:filters+=f',fade=t=in:s=0:n={fade},fade=t=out:s={count-fade-1}:n={fade}'
+        return filters
+    return f'scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={FPS}'
+
 
 
 class Assign(r.Command):
@@ -130,14 +154,14 @@ def assign(pid,b,*,stock_binding=None,replace=False):
         return state(c,pid)[0]
 
 
-def compose(narr,ndoc,assets,fmt):
-    if fmt not in ('SHORT','LONG'):raise ValueError('Unsupported project format')
+def compose(narr,ndoc,assets,fmt,profile='PREVIEW'):
+    width,height=profile_settings(fmt,profile)
     deadline=time.monotonic()+180
     def remaining():
         left=deadline-time.monotonic()
         if left<=0:raise ValueError('Composition time limit')
-        return min(30,left)
-    width,height=(360,640) if fmt=='SHORT' else (640,360)
+        return min(60 if profile!='PREVIEW' else 30,left)
+    encode=['-threads','1','-preset','ultrafast'] if profile=='PREVIEW' else ['-threads','2','-preset','veryfast','-crf','22','-maxrate','4M','-bufsize','8M']
     rate=ndoc['voice']['sample_rate']; end=0
     byid={d['scene_id']:(row,d) for row,d in assets}
     with tempfile.TemporaryDirectory(prefix='viralos-r007-') as tmp:
@@ -147,15 +171,15 @@ def compose(narr,ndoc,assets,fmt):
             target=(t['end_sample']*FPS+rate-1)//rate;count=target-end;end=target
             if count<1:raise ValueError('Scene too short for draft frame rate')
             segment=root/f's{idx}.mp4';loop=['-loop','1','-framerate',str(FPS)] if d['kind']=='IMAGE' else ['-stream_loop','-1']
-            run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe',*loop,'-i',str(path),'-map','0:v:0','-an','-vf',f'scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={FPS}','-frames:v',str(count),'-c:v','libx264','-threads','1','-preset','ultrafast','-pix_fmt','yuv420p',str(segment)],timeout=remaining())
+            run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe',*loop,'-i',str(path),'-map','0:v:0','-an','-vf',shot_filter(width,height,count,profile),'-frames:v',str(count),'-c:v','libx264',*encode,'-pix_fmt','yuv420p',str(segment)],timeout=remaining())
             segments.append(f"file '{segment.name}'\n")
         (root/'segments.txt').write_text(''.join(segments),encoding='ascii'); out=root/'draft.mp4'
-        run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(root/'segments.txt'),'-i',str(root/'audio.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','96k','-movflags','+faststart',str(out)],timeout=remaining())
+        run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(root/'segments.txt'),'-i',str(root/'audio.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','96k' if profile=='PREVIEW' else '160k','-movflags','+faststart',str(out)],timeout=remaining())
         if out.stat().st_size>64*1024*1024:raise ValueError('Draft output limit')
         info=probe(out);streams=info['streams']; video=next(s for s in streams if s['codec_type']=='video');audio=next(s for s in streams if s['codec_type']=='audio')
         if (video['width'],video['height'])!=(width,height) or int(video['nb_frames'])!=end or abs(float(audio['duration'])-ndoc['sample_count']/rate)>0.15:raise ValueError('Output timing or format mismatch')
         run('ffmpeg',['-v','error','-xerror','-i',str(out),'-map','0:v:0','-map','0:a:0','-f','null','-'],timeout=remaining())
-        return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True}
+        return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True,'render_profile':profile,'visual_fit':'CROP' if profile=='FULL_HD_CINEMATIC' else 'CONTAIN','in_shot_fades':profile=='FULL_HD_CINEMATIC'}
 
 
 def render(pid,b,*,job_binding=None):
@@ -166,7 +190,7 @@ def render(pid,b,*,job_binding=None):
             c.execute('BEGIN');v,narr,ndoc,assets,_=state(c,pid)
             if v['snapshot_sha256']!=b.expected_snapshot_sha256 or v['missing_scene_ids'] or v['draft']:r.fail('Complete current scene assignments required')
             fmt=v['format']
-        try:raw,media=compose(narr,ndoc,assets,fmt)
+        try:raw,media=compose(narr,ndoc,assets,fmt,getattr(b,'render_profile','PREVIEW'))
         except (ValueError,OSError,KeyError,TypeError,StopIteration,subprocess.SubprocessError,Image.DecompressionBombError):r.fail('Local visual draft composition failed; no output committed')
         doc={'project_id':pid,'snapshot_sha256':v['snapshot_sha256'],'mp4_sha256':n.sha(raw),'media':media,'reviewer':b.reviewer,'note':b.note,'owner_visual_review_required':True,'publication_authorized':False}
         if job_binding:doc.update(job_binding)
@@ -202,7 +226,7 @@ def register(app):
                 records.append(d)
             return {'revisions':records,'publication_authorized':False}
     @app.post(root+'/render',status_code=201)
-    def draft(project_id:str,body:r.Command,response:Response):
+    def draft(project_id:str,body:Render,response:Response):
         from .recovery_production_jobs import worker_lock
         response.headers['Cache-Control']='no-store'
         with worker_lock():return render(project_id,body)

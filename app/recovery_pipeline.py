@@ -25,7 +25,7 @@ def approve(pid,b):
         if db.one(c,"SELECT step_id FROM recovery_pipeline_steps WHERE project_id=? AND kind=? AND status='PENDING'",(pid,b.kind)):r.fail('Pending approval already exists')
         if db.one(c,"SELECT job_id FROM recovery_production_jobs WHERE project_id=? AND kind=? AND status IN ('QUEUED','RUNNING')",(pid,b.kind)):r.fail('Active production job already exists')
         if c.execute('SELECT count(*) FROM recovery_pipeline_steps WHERE project_id=?',(pid,)).fetchone()[0]>=50:r.fail('Pipeline checkpoint capacity reached')
-        sid=r.uid();text=r.canon(b.model_dump())
+        sid=r.uid();text=jobs.command_text(b)
         c.execute('INSERT INTO recovery_pipeline_steps(step_id,project_id,kind,command_json,command_sha256,created_at) VALUES(?,?,?,?,?,?)',(sid,pid,b.kind,text,r.sha(text),local_jobs.now()))
         return public(c,get(c,pid,sid))
 
@@ -53,6 +53,7 @@ def advance(pid=None,limit=3):
                         if row['status']!='PENDING':continue
                         b=jobs.command(row);jobs.preflight(row['project_id'],b)
                         job=jobs.enqueue_in_transaction(c,row['project_id'],b)
+                        if job['command_sha256']!=row['command_sha256']:r.fail('Checkpoint command binding changed')
                         c.execute("UPDATE recovery_pipeline_steps SET status='LINKED',job_id=? WHERE step_id=?",(job['job_id'],row['step_id']))
                     created+=1;outcomes.append({**item,'outcome':'LINKED','job_id':job['job_id']})
                 except HTTPException:

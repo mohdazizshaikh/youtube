@@ -1,3 +1,8 @@
+# 2026-12-15 — R010 stock acquisition and visual revision
+
+- Add explicit opt-in Pexels search and bounded CDN download with receipt-bound provenance; no independent licence verification.
+- Add atomic local media replacement, prior draft archive, invalidation and rerender; 55 focused tests passed. See docs/RECOVERY_INTEGRATION_R010.md.
+
 # 2026-12-15 — R009 stock discovery intake
 
 - Add bounded offline photo/video result parsing, contextual ranking, immutable receipts, reviewed local assignment and Workbench controls.

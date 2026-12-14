@@ -1,3 +1,7 @@
+## Recovery checkpoint R010 — 15 December 2026
+
+[R010 evidence](RECOVERY_INTEGRATION_R010.md): opt-in Pexels acquisition and local asset revision with draft invalidation. All 55 IDs and historical acceptance classifications retained. Next P0: unattended orchestration, stock replacement, staged upgrade and integrated dependency. No broad package fully accepted.
+
 ## Recovery checkpoint R009 — 15 December 2026
 
 [R009 evidence](RECOVERY_INTEGRATION_R009.md): stock metadata ranking, immutable provenance and reviewed local assignment. All 55 package IDs and acceptance classifications retained. Next P0: live provider search/download, revisions, orchestration and mastering.

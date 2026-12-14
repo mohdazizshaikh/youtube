@@ -1,3 +1,7 @@
+## Recovery checkpoint R010 — 15 December 2026
+
+[R010 tracker](RECOVERY_INTEGRATION_R010.md): live-capable opt-in provider acquisition and local asset revision, with archived stale draft and verified rerender. 55 focused tests passed; external provider acceptance mocked only. Stable main, original migration gap and historical requirements preserved.
+
 ## Recovery checkpoint R009 — 15 December 2026
 
 [R009 tracker](RECOVERY_INTEGRATION_R009.md): scene-ranked supplied Pexels photo/video metadata and reviewed local assignment integrated; 44 focused tests passed. Live search/download and professional acceptance pending. Candidate branch unchanged; original migration gap retained.

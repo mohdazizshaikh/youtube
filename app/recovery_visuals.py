@@ -101,7 +101,7 @@ def inspect(pid):
     with db.read() as c:c.execute('BEGIN');return state(c,pid)[0]
 
 
-def assign(pid,b,*,stock_binding=None):
+def assign(pid,b,*,stock_binding=None,replace=False):
     approved(b)
     if not b.rights_confirmed or len(b.attribution.strip())<5:r.fail('Rights and attribution required')
     try:
@@ -109,10 +109,23 @@ def assign(pid,b,*,stock_binding=None):
         with tempfile.TemporaryDirectory(prefix='viralos-r007-') as temp:input_media(raw,b.kind,Path(temp))
     except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError,Image.DecompressionBombError,binascii.Error):r.fail('Invalid or unsupported local visual media')
     with db.transaction() as c:
-        v,narr,_,_,_=state(c,pid)
-        if v['snapshot_sha256']!=b.expected_snapshot_sha256 or v['draft'] or b.scene_id not in v['missing_scene_ids']:r.fail('Scene assignment changed or already exists; reload')
+        v,narr,_,assets,saved=state(c,pid)
+        if v['snapshot_sha256']!=b.expected_snapshot_sha256:r.fail('Scene assignment changed; reload')
+        if replace:
+            prior=next(((row,d) for row,d in assets if d['scene_id']==b.scene_id),None)
+            if not prior:r.fail('Existing scene assignment required')
+            if db.one(c,"SELECT job_id FROM recovery_production_jobs WHERE project_id=? AND kind='RENDER' AND status IN ('QUEUED','RUNNING')",(pid,)):r.fail('Cancel or reconcile active render before replacement')
+            if c.execute('SELECT count(*) FROM recovery_visual_revisions WHERE project_id=?',(pid,)).fetchone()[0]>=10:r.fail('Revision history limit reached')
+        elif v['draft'] or b.scene_id not in v['missing_scene_ids']:r.fail('Scene assignment changed or already exists; reload')
         doc={'project_id':pid,'scene_id':b.scene_id,'kind':b.kind,'media_sha256':n.sha(raw),'narration_sha256':narr['receipt_sha256'],'attribution':b.attribution,'rights_basis':b.rights_basis,'owner_rights_attested':True,'reviewer':b.reviewer,'note':b.note,'publication_authorized':False}
         if stock_binding:doc['stock_provenance']=stock_binding(c,narr)
+        if replace:
+            revision=r.uid();doc['revision_id']=revision
+            old,old_doc=prior
+            record=dict(revision_id=revision,project_id=pid,scene_id=b.scene_id,prior_asset_receipt=old_doc,prior_asset_receipt_sha256=old['receipt_sha256'],prior_draft_receipt=v['draft'],prior_draft_receipt_sha256=saved['receipt_sha256'] if saved else None,replacement_sha256=doc['media_sha256'],reviewer=b.reviewer,note=b.note,created_at=local_jobs.now(),publication_authorized=False)
+            audit=r.canon(record);c.execute('INSERT INTO recovery_visual_revisions VALUES(?,?,?,?,?,?,?)',(revision,pid,b.scene_id,audit,r.sha(audit),old['media'],saved['mp4'] if saved else None))
+            c.execute('DELETE FROM recovery_visual_drafts WHERE project_id=?',(pid,))
+            c.execute('DELETE FROM recovery_visual_assets WHERE project_id=? AND scene_id=?',(pid,b.scene_id))
         text=r.canon(doc);c.execute('INSERT INTO recovery_visual_assets VALUES(?,?,?,?,?)',(pid,b.scene_id,text,r.sha(text),raw))
         return state(c,pid)[0]
 
@@ -173,6 +186,21 @@ def register(app):
     @app.post(root+'/assign',status_code=201)
     def post(project_id:str,body:Assign,response:Response):
         response.headers['Cache-Control']='no-store';return assign(project_id,body)
+    @app.post(root+'/replace',status_code=201)
+    def replace_media(project_id:str,body:Assign,response:Response):
+        from .recovery_production_jobs import worker_lock
+        response.headers['Cache-Control']='no-store'
+        with worker_lock():return assign(project_id,body,replace=True)
+    @app.get(root+'/revisions')
+    def revisions(project_id:str,response:Response):
+        response.headers['Cache-Control']='no-store'
+        with db.read() as c:
+            c.execute('BEGIN');state(c,project_id);records=[]
+            for row in db.many(c,'SELECT * FROM recovery_visual_revisions WHERE project_id=? ORDER BY rowid DESC',(project_id,)):
+                d=json.loads(row['record_json']);prior=d['prior_draft_receipt']
+                if r.sha(row['record_json'])!=row['record_sha256'] or d['project_id']!=project_id or d['revision_id']!=row['revision_id'] or d['scene_id']!=row['scene_id'] or n.sha(row['prior_asset'])!=d['prior_asset_receipt']['media_sha256'] or r.sha(r.canon(d['prior_asset_receipt']))!=d['prior_asset_receipt_sha256'] or (prior is None)!=(row['prior_mp4'] is None) or (prior is not None and (n.sha(row['prior_mp4'])!=prior['mp4_sha256'] or r.sha(r.canon(prior))!=d['prior_draft_receipt_sha256'])):r.fail('Revision history integrity changed')
+                records.append(d)
+            return {'revisions':records,'publication_authorized':False}
     @app.post(root+'/render',status_code=201)
     def draft(project_id:str,body:r.Command,response:Response):
         from .recovery_production_jobs import worker_lock

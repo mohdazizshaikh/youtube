@@ -103,7 +103,7 @@ def checked(row):
     except (ValueError,KeyError,TypeError):r.fail('Stock discovery integrity failure')
 
 
-def discover(pid,b):
+def discover(pid,b,*,live=False):
     v.approved(b)
     try:q=clean(b.query,160)
     except ValueError:r.fail('Invalid search query',422)
@@ -115,7 +115,7 @@ def discover(pid,b):
         scene=next(s for s in n.source(c,pid)['scenes'] if s['scene_id']==b.scene_id)
         timing=next(s for s in view['scenes'] if s['scene_id']==b.scene_id)
         results=parse(b.provider_json,b.kind,q,json.loads(scene['spec_json'])['text'],view['format'],timing['duration_ms'])
-        d=dict(discovery_id=r.uid(),project_id=pid,scene_id=b.scene_id,narration_sha256=narr['receipt_sha256'],provider='PEXELS',query=q,kind=b.kind,provider_response_sha256=r.sha(b.provider_json),results=results,reviewer=b.reviewer,note=b.note,created_at=local_jobs.now(),licence_independently_verified=False,outbound_network_request_performed=False,publication_authorized=False)
+        d=dict(discovery_id=r.uid(),project_id=pid,scene_id=b.scene_id,narration_sha256=narr['receipt_sha256'],provider='PEXELS',query=q,kind=b.kind,provider_response_sha256=r.sha(b.provider_json),results=results,reviewer=b.reviewer,note=b.note,created_at=local_jobs.now(),licence_independently_verified=False,outbound_network_request_performed=live,publication_authorized=False)
         text=r.canon(d);h=r.sha(text);c.execute('INSERT INTO recovery_stock_discoveries VALUES(?,?,?,?,?)',(pid,b.scene_id,d['discovery_id'],text,h));return {**d,'record_sha256':h}
 
 
@@ -138,7 +138,10 @@ def verify_provenance(c, doc):
         row=db.one(c,'SELECT * FROM recovery_stock_discoveries WHERE project_id=? AND scene_id=? AND discovery_id=?',(doc['project_id'],doc['scene_id'],p['discovery_id']))
         if not row:raise ValueError()
         d=checked(row)
-        if (d['record_sha256']!=p['discovery_sha256'] or d['narration_sha256']!=doc['narration_sha256'] or p['provider']!='PEXELS' or p['result'] not in d['results'] or p['result']['kind']!=doc['kind'] or doc['rights_basis']!='OWNER_LICENSED' or p['owner_reviewed_provider_and_licence'] is not True or p['owner_attested_local_bytes_match'] is not True or p['local_bytes_provider_match_verified'] is not False):raise ValueError()
+        if (d['record_sha256']!=p['discovery_sha256'] or d['narration_sha256']!=doc['narration_sha256'] or p['provider']!='PEXELS' or p['result'] not in d['results'] or p['result']['kind']!=doc['kind'] or doc['rights_basis']!='OWNER_LICENSED' or p['owner_reviewed_provider_and_licence'] is not True or p['local_bytes_provider_match_verified'] is not False):raise ValueError()
+        if p.get('downloaded_from_selected_url') is True:
+            if d['outbound_network_request_performed'] is not True or p['download_url']!=p['result']['media_url'] or p['download_sha256']!=doc['media_sha256'] or p['owner_attested_local_bytes_match'] is not False:raise ValueError()
+        elif p['owner_attested_local_bytes_match'] is not True:raise ValueError()
     except (ValueError,KeyError,TypeError):r.fail('Visual stock provenance changed')
 
 

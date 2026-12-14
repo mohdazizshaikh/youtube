@@ -144,7 +144,25 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    assert c.get(stock).json()['discoveries'][0]==found
    selection={**payload,'rights_basis':'OWNER_LICENSED','discovery_id':found['discovery_id'],'discovery_sha256':found['record_sha256'],'result_id':found['results'][0]['result_id'],'owner_reviewed_provider_and_licence':True,'owner_attested_local_bytes_match':True}
    for change in ({'owner_reviewed_provider_and_licence':False},{'owner_attested_local_bytes_match':False},{'discovery_sha256':'0'*64},{'result_id':100},{'rights_basis':'OWNER_ORIGINAL'}):assert c.post(stock+'/select',json={**selection,**change}).status_code==409
-   a=c.post(stock+'/select',json=selection);assert a.status_code==201,a.text;prov=next(x for x in a.json()['assets'] if x['scene_id']==sceneid)['stock_provenance'];assert prov['discovery_sha256']==found['record_sha256'] and not prov['local_bytes_provider_match_verified']
+   if locale=='en-IN':
+    from app import recovery_stock_live as live
+    calls=[]
+    def fake_fetch(address,limit,types,key=None):
+     calls.append((address,limit,key));return discovery['provider_json'].encode() if key else raw
+    live.fetch=fake_fetch
+    live_request={k:x for k,x in discovery.items() if k!='provider_json'};live_request['allow_network']=True
+    os.environ.pop('VIRALOS_R010_ENABLE_PEXELS',None)
+    assert c.post(stock+'/live-search',json=live_request).status_code==409 and not calls
+    os.environ.update(VIRALOS_R010_ENABLE_PEXELS='1',VIRALOS_PEXELS_API_KEY='fixture-secret')
+    assert c.post(stock+'/live-search',json={**live_request,'allow_network':False}).status_code==409 and not calls
+    a=c.post(stock+'/live-search',json=live_request);assert a.status_code==201,a.text;live_found=a.json();assert live_found['outbound_network_request_performed'] and 'fixture-secret' not in a.text
+    assert calls[0][0].startswith('https://api.pexels.com/v1/'+('search?' if kind=='IMAGE' else 'videos/search?'))
+    acq={**visual_req(current),'scene_id':sceneid,'discovery_id':live_found['discovery_id'],'discovery_sha256':live_found['record_sha256'],'result_id':live_found['results'][0]['result_id'],'allow_network':True,'owner_reviewed_provider_and_licence':True}
+    assert c.post(stock+'/live-acquire',json={**acq,'discovery_id':found['discovery_id'],'discovery_sha256':found['record_sha256']}).status_code==409
+    assert c.post(stock+'/live-acquire',json={**acq,'owner_reviewed_provider_and_licence':False}).status_code==409 and len(calls)==1
+    a=c.post(stock+'/live-acquire',json=acq);assert a.status_code==201,a.text;prov=next(x for x in a.json()['assets'] if x['scene_id']==sceneid)['stock_provenance'];assert prov['downloaded_from_selected_url'] and prov['download_sha256']==hashlib.sha256(raw).hexdigest() and calls[-1][2] is None
+   else:
+    a=c.post(stock+'/select',json=selection);assert a.status_code==201,a.text;prov=next(x for x in a.json()['assets'] if x['scene_id']==sceneid)['stock_provenance'];assert prov['discovery_sha256']==found['record_sha256'] and not prov['local_bytes_provider_match_verified']
    assert c.post(stock+'/select',json=selection).status_code==409
    try:
     with db.transaction() as conn:conn.execute('DELETE FROM recovery_stock_discoveries WHERE discovery_id=?',(found['discovery_id'],))
@@ -154,6 +172,17 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   v=c.get(visual).json();assert not v['missing_scene_ids'];assert c.post(visual+'/render',json={**visual_req(v),'expected_snapshot_sha256':'0'*64}).status_code==409
   a=queue('RENDER',{**visual_req(v),'voice_rights_confirmed':False});assert a.status_code==201,a.text;renderjid=a.json()['job_id'];a=job_action(renderjid,'run');assert a.json()['status']=='SUCCEEDED',a.text;draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid;assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
   result=c.get(visual+'/draft.mp4');assert result.status_code==200 and hashlib.sha256(result.content).hexdigest()==draft['mp4_sha256'];assert c.post(visual+'/render',json=visual_req(v)).status_code==409
+  current=c.get(visual).json();replacement=io.BytesIO();Image.new('RGB',(96,64),(20,200,60)).save(replacement,format='PNG')
+  replace={**visual_req(current),'scene_id':v['assets'][0]['scene_id'],'kind':'IMAGE','media_base64':base64.b64encode(replacement.getvalue()).decode(),'attribution':'Original replacement fixture','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}
+  assert c.post(visual+'/replace',json={**replace,'rights_confirmed':False}).status_code==409
+  a=c.post(visual+'/replace',json=replace);assert a.status_code==201,a.text;revised=a.json();assert revised['draft'] is None and revised['snapshot_sha256']!=current['snapshot_sha256']
+  assert c.get(visual+'/draft.mp4').status_code==404 and c.post(visual+'/replace',json=replace).status_code==409
+  history=c.get(visual+'/revisions');assert history.status_code==200,history.text;record=history.json()['revisions'][0];assert record['prior_draft_receipt']==draft
+  with db.read() as conn:
+   prior=db.one(conn,'SELECT * FROM recovery_visual_revisions WHERE revision_id=?',(record['revision_id'],));assert prior['prior_mp4']==result.content
+  a=queue('RENDER',{**visual_req(revised),'voice_rights_confirmed':False});assert a.status_code==201,a.text;jid2=a.json()['job_id']
+  assert c.post(visual+'/replace',json={**replace,'expected_snapshot_sha256':revised['snapshot_sha256']}).status_code==409
+  assert job_action(jid2,'run').json()['status']=='SUCCEEDED';newdraft=c.get(visual).json()['draft'];assert newdraft['mp4_sha256']!=draft['mp4_sha256']
   with db.transaction() as conn:conn.execute('UPDATE recovery_visual_assets SET media=? WHERE project_id=? AND scene_id=?',(b'x',new,v['assets'][0]['scene_id']))
   assert c.get(visual+'/draft.mp4').status_code==409
  with db.transaction() as conn:conn.execute('UPDATE recovery_fresh_narration SET wav=? WHERE project_id=?',(b'x'*44,new))

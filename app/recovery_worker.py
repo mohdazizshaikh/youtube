@@ -29,7 +29,9 @@ def candidates(pid=None):
 def dispatch(pid, max_jobs=1):
     if type(max_jobs) is not int or not 1 <= max_jobs <= 3:
         raise ValueError('max_jobs must be an integer from 1 to 3')
-    outcomes=[]; busy=False; processed=0
+    from . import recovery_pipeline as pipeline
+    checkpoints=pipeline.advance(pid,max_jobs)
+    outcomes=[]; busy=checkpoints['busy']; processed=0
     for item in candidates(pid):
         if processed >= max_jobs:break
         try:
@@ -42,7 +44,7 @@ def dispatch(pid, max_jobs=1):
             continue
         processed+=1
         outcomes.append({**item,'outcome':result['status'],'attempts':result['attempts']})
-    return {'processed':processed,'busy':busy,'outcomes':outcomes,'publication_authorized':False}
+    return {'processed':processed,'busy':busy,'outcomes':outcomes,'pipeline':checkpoints,'publication_authorized':False}
 
 
 def overview(pid):
@@ -51,7 +53,7 @@ def overview(pid):
             r.fail('Project not found',404)
         counts=db.many(c,'SELECT status,count(*) AS count FROM recovery_production_jobs WHERE project_id=? GROUP BY status ORDER BY status',(pid,))
     return {'project_id':pid,'job_counts':counts,'eligible_jobs':candidates(pid),
-            'automatic_retry':False,'requires_review_for_new_jobs':True,'publication_authorized':False}
+            'automatic_retry':False,'requires_review_for_new_jobs':True,'approved_checkpoint_materialization':True,'publication_authorized':False}
 
 
 def register(app):

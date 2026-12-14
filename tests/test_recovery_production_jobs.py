@@ -13,6 +13,7 @@ def queue(tmp_path,monkeypatch):
         c.execute('CREATE TABLE content_projects(project_id TEXT PRIMARY KEY)')
         c.execute("INSERT INTO content_projects VALUES('p'),('other')")
         c.executescript((Path(__file__).resolve().parents[1]/'sql/recovery/R008_production_jobs.sql').read_text())
+    with db.transaction() as c:c.executescript((Path(__file__).resolve().parents[1]/'sql/recovery/R012_pipeline.sql').read_text())
     monkeypatch.setattr(j,'preflight',lambda pid,b:None)
     monkeypatch.setattr(j,'receipt',lambda pid,row:None)
     def fail(*args,**kwargs):raise HTTPException(409,'fixture failure')
@@ -111,3 +112,39 @@ def test_worker_watch_repeats_until_stopped(queue,monkeypatch,capsys):
     assert pauses==[2,2] and [x['processed'] for x in reports]==[1,0]
     assert reports[0]['outcomes'][0]['job_id']==jid
     assert all(not x['publication_authorized'] for x in reports)
+
+
+def test_pipeline_atomic_checkpoint_and_scope(queue,monkeypatch):
+    from app import recovery_pipeline as p,recovery_worker as w
+    a=p.approve('p',queue);b=p.approve('other',queue)
+    with pytest.raises(HTTPException):p.approve('p',queue)
+    with pytest.raises(HTTPException,match='Pending pipeline approval'):j.enqueue('p',queue)
+    with pytest.raises(HTTPException) as exc:p.cancel('other',a['step_id'])
+    assert exc.value.status_code==404
+    real=j.enqueue_in_transaction
+    def fail(c,pid,body):
+        real(c,pid,body);raise HTTPException(409,'fixture rollback')
+    monkeypatch.setattr(j,'enqueue_in_transaction',fail)
+    assert p.advance('p')['created']==0
+    with db.read() as c:assert c.execute('SELECT count(*) FROM recovery_production_jobs').fetchone()[0]==0
+    monkeypatch.setattr(j,'enqueue_in_transaction',real)
+    result=w.dispatch('p');assert result['pipeline']['created']==1 and result['processed']==1
+    assert p.advance('p')['created']==0
+    with db.read() as c:
+        row=p.public(c,p.get(c,'p',a['step_id']));assert row['status']=='LINKED' and row['job_status']=='FAILED'
+        assert p.get(c,'other',b['step_id'])['status']=='PENDING'
+    with pytest.raises(sqlite3.IntegrityError),db.transaction() as c:c.execute('DELETE FROM recovery_pipeline_steps')
+    with pytest.raises(sqlite3.IntegrityError),db.transaction() as c:c.execute("UPDATE recovery_pipeline_steps SET command_json='{}' WHERE step_id=?",(b['step_id'],))
+    assert p.cancel('other',b['step_id'])['status']=='CANCELLED'
+    assert p.advance()['created']==0
+
+
+def test_pipeline_stale_and_busy(queue,monkeypatch):
+    from app import recovery_pipeline as p
+    a=p.approve('p',queue)
+    with j.worker_lock():assert p.advance('p')['busy']
+    def stale(*args):raise HTTPException(409,'changed input')
+    monkeypatch.setattr(j,'preflight',stale)
+    result=p.advance('p');assert result['created']==0 and result['outcomes'][0]['outcome']=='BLOCKED_REVIEW_REQUIRED'
+    with db.read() as c:assert p.get(c,'p',a['step_id'])['status']=='PENDING' and not c.execute('SELECT * FROM recovery_production_jobs').fetchall()
+    assert p.cancel('p',a['step_id'])['status']=='CANCELLED'

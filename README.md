@@ -1,3 +1,7 @@
+# ViralOS — R012 approved pipeline checkpoints
+
+Persistent exact-input narration/render approvals, atomic worker job materialization and project pipeline status. 61 distinct focused cases passed; human rights/review gates and no publication retained. See [R012 tracker](docs/RECOVERY_INTEGRATION_R012.md).
+
 # ViralOS — R011 approved-job orchestration
 
 Bounded local worker polling and project-scoped dispatch for previously approved narration/render jobs, with interrupted-job reconciliation. 59 distinct focused cases passed; no automatic approvals, retries or publication. See [R011 tracker](docs/RECOVERY_INTEGRATION_R011.md).

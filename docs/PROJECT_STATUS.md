@@ -1,3 +1,7 @@
+## Recovery checkpoint R012 — 15 December 2026
+
+[R012 tracker](RECOVERY_INTEGRATION_R012.md): 61 distinct focused cases passed; durable approval checkpoints and automatic job creation/dispatch with explicit exact input review. Prior staged data upgrade, automatic review-free workflows, professional output and external acceptance remain open.
+
 ## Recovery checkpoint R011 — 15 December 2026
 
 [R011 tracker](RECOVERY_INTEGRATION_R011.md): approved local job polling and bounded project dispatch, 59 distinct focused cases passed. Existing R010 schema retained. New job approvals, professional output, unattended soak and release acceptance remain open. Stable main and historical requirements preserved.

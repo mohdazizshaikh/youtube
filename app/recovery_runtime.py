@@ -26,8 +26,8 @@ def validate():
     r = json.loads(MARKER.read_text(encoding='utf8'))
     if r.get('schema') != 'VIRALOS_RECOVERY_RUNTIME_R003' or r.get('increment_manifest_sha256') != INCREMENT_PIN or r.get('publication_authorized') is not False:
         raise RuntimeError('Invalid recovery marker')
-    if not {'R006','R007','R008','R009','R010'} <= set(r.get('recovery_migrations', {})):
-        raise RuntimeError('R010 staged schema required; build a new isolated runtime, preserve the prior copy')
+    if not {'R006','R007','R008','R009','R010','R012'} <= set(r.get('recovery_migrations', {})):
+        raise RuntimeError('R012 staged schema required; build a new isolated runtime, preserve the prior copy')
     with closing(sqlite3.connect(DB)) as c:
         c.execute('PRAGMA foreign_keys=ON'); check(c)
         if schema(c) != r['schema_sha256']:
@@ -52,7 +52,7 @@ def create_app():
     if {(m,r.path) for r in selected for m in r.methods} != ALLOWED:
         raise RuntimeError('Recovered route contract changed')
     app.router.routes.extend(selected)
-    from . import recovery_research, recovery_scenes, recovery_projects, recovery_narration, recovery_visuals, recovery_production_jobs, recovery_stock, recovery_stock_live, recovery_worker
+    from . import recovery_research, recovery_scenes, recovery_projects, recovery_narration, recovery_visuals, recovery_production_jobs, recovery_stock, recovery_stock_live, recovery_worker, recovery_pipeline
     recovery_research.register(app)
     recovery_scenes.register(app)
     recovery_projects.register(app)
@@ -62,6 +62,7 @@ def create_app():
     recovery_stock.register(app)
     recovery_stock_live.register(app)
     recovery_worker.register(app)
+    recovery_pipeline.register(app)
     @app.get('/')
     def home():
         return FileResponse(ROOT/'app/static/recovery_runtime.html', headers={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})

@@ -1,3 +1,8 @@
+# 2026-12-15 — R012 approved pipeline checkpoints
+
+- Persist exact input approvals and link worker-created jobs atomically; add status, cancellation and Workbench controls.
+- 61 distinct focused cases passed; new staged schema, no automatic approval or publication. See docs/RECOVERY_INTEGRATION_R012.md.
+
 # 2026-12-15 — R011 approved-job orchestration
 
 - Add explicitly launched local polling worker, project scope, dependency-aware candidate selection and bounded batch dispatch. Preserve existing approval and retry gates.

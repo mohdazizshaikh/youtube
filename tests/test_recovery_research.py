@@ -107,8 +107,16 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   orchestration='/api/recovery/projects/'+new+'/orchestration'
   assert c.get(orchestration).json()['eligible_jobs'][0]['job_id']==jid
   assert c.post(orchestration+'/dispatch',json={'owner_confirmed':False}).status_code==409
+  if locale=='hi-IN':
+   assert job_action(jid,'cancel').json()['status']=='CANCELLED'
+   pipe='/api/recovery/projects/'+new+'/pipeline';assert c.get(pipe).json()['stage']=='NARRATION_REVIEW_REQUIRED'
+   assert c.post(pipe,json={**reqn,'kind':'NARRATION','voice_rights_confirmed':False}).status_code==409
+   approval=c.post(pipe,json={**reqn,'kind':'NARRATION'});assert approval.status_code==201,approval.text
+   assert approval.json()['status']=='PENDING'
   worker=__import__('subprocess').run([sys.executable,'-m','app.recovery_worker','--project',new,'--execute'],capture_output=True,text=True,timeout=30)
-  assert worker.returncode==0,worker.stderr;assert json.loads(worker.stdout)['outcomes'][0]['outcome']=='SUCCEEDED'
+  assert worker.returncode==0,worker.stderr;report=json.loads(worker.stdout);assert report['outcomes'][0]['outcome']=='SUCCEEDED'
+  if locale=='hi-IN':
+   assert report['pipeline']['created']==1;jid=report['pipeline']['outcomes'][0]['job_id'];assert c.get(pipe).json()['stage']=='ASSET_REVIEW_REQUIRED'
   doc=c.get(n).json()['result'];assert doc['production_job_id']==jid
   with db.transaction() as conn:conn.execute("UPDATE recovery_production_jobs SET status='RUNNING' WHERE job_id=?",(jid,))
   assert job_action(jid,'run').json()['status']=='SUCCEEDED'
@@ -174,7 +182,14 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    else:raise AssertionError('Discovery receipt mutable')
    assert c.post(visual+'/assign',json=payload).status_code==409
   v=c.get(visual).json();assert not v['missing_scene_ids'];assert c.post(visual+'/render',json={**visual_req(v),'expected_snapshot_sha256':'0'*64}).status_code==409
-  a=queue('RENDER',{**visual_req(v),'voice_rights_confirmed':False});assert a.status_code==201,a.text;renderjid=a.json()['job_id'];a=c.post(orchestration+'/dispatch',json={'owner_confirmed':True,'max_jobs':3});assert a.status_code==200 and a.json()['outcomes'][0]['outcome']=='SUCCEEDED',a.text;draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid;assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
+  pipeline='/api/recovery/projects/'+new+'/pipeline';assert c.get(pipeline).json()['stage']=='RENDER_REVIEW_REQUIRED'
+  render_command={**visual_req(v),'voice_rights_confirmed':False,'kind':'RENDER'}
+  assert c.post(pipeline,json={**render_command,'owner_confirmed':False}).status_code==409
+  a=c.post(pipeline,json=render_command);assert a.status_code==201,a.text;step=a.json();assert step['status']=='PENDING' and step['job_id'] is None
+  assert c.post(pipeline,json=render_command).status_code==409
+  a=c.post(orchestration+'/dispatch',json={'owner_confirmed':True,'max_jobs':3});assert a.status_code==200 and a.json()['outcomes'][0]['outcome']=='SUCCEEDED',a.text;assert a.json()['pipeline']['created']==1;renderjid=a.json()['pipeline']['outcomes'][0]['job_id'];draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid
+  overview=c.get(pipeline).json();assert overview['stage']=='DRAFT_READY' and overview['checkpoints'][-1]['job_status']=='SUCCEEDED';assert c.post(orchestration+'/dispatch',json={'owner_confirmed':True,'max_jobs':3}).json()['processed']==0
+  assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
   result=c.get(visual+'/draft.mp4');assert result.status_code==200 and hashlib.sha256(result.content).hexdigest()==draft['mp4_sha256'];assert c.post(visual+'/render',json=visual_req(v)).status_code==409
   current=c.get(visual).json();replacement=io.BytesIO();Image.new('RGB',(96,64),(20,200,60)).save(replacement,format='PNG')
   replace={**visual_req(current),'scene_id':v['assets'][0]['scene_id'],'kind':'IMAGE','media_base64':base64.b64encode(replacement.getvalue()).decode(),'attribution':'Original replacement fixture','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}

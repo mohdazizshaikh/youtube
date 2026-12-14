@@ -71,14 +71,19 @@ def preflight(pid,b):
         if state['draft'] or state['missing_scene_ids'] or state['snapshot_sha256']!=b.expected_snapshot_sha256:r.fail('Render unavailable or changed')
 
 
+def enqueue_in_transaction(c,pid,b):
+    text=r.canon(b.model_dump());jid=r.uid();now=local_jobs.now()
+    if db.one(c,"SELECT job_id FROM recovery_production_jobs WHERE project_id=? AND kind=? AND status IN ('QUEUED','RUNNING')",(pid,b.kind)):r.fail('Active production job already exists')
+    c.execute('INSERT INTO recovery_production_jobs(job_id,project_id,kind,command_json,command_sha256,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',(jid,pid,b.kind,text,r.sha(text),'QUEUED',now,now))
+    event(c,jid,'QUEUED','Owner confirmed exact input')
+    return public(c,get(c,pid,jid))
+
+
 def enqueue(pid,b):
     preflight(pid,b)
-    text=r.canon(b.model_dump());jid=r.uid();now=local_jobs.now()
     with db.transaction() as c:
-        if db.one(c,"SELECT job_id FROM recovery_production_jobs WHERE project_id=? AND kind=? AND status IN ('QUEUED','RUNNING')",(pid,b.kind)):r.fail('Active production job already exists')
-        c.execute('INSERT INTO recovery_production_jobs(job_id,project_id,kind,command_json,command_sha256,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',(jid,pid,b.kind,text,r.sha(text),'QUEUED',now,now))
-        event(c,jid,'QUEUED','Owner confirmed exact input')
-        return public(c,get(c,pid,jid))
+        if db.one(c,"SELECT step_id FROM recovery_pipeline_steps WHERE project_id=? AND kind=? AND status='PENDING'",(pid,b.kind)):r.fail('Pending pipeline approval exists; cancel it or let the worker schedule it')
+        return enqueue_in_transaction(c,pid,b)
 
 
 def receipt(pid,row):

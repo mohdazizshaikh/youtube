@@ -10,6 +10,7 @@ from . import db, local_jobs, recovery_research as r, recovery_narration as n, r
 
 class Enqueue(n.Generate):
     kind: Literal['NARRATION', 'RENDER']
+    audio_mix: v.mastering.Mix | None = None
     render_profile: v.Profile = 'PREVIEW'
     expected_draft_sha256: str | None = Field(default=None,pattern=r'^[0-9a-f]{64}$')
 
@@ -18,6 +19,7 @@ def command_text(b):
     # Legacy R012 approvals must retain their byte-identical command hash.
     omit={'render_profile'} if b.render_profile=='PREVIEW' else set()
     if b.expected_draft_sha256 is None:omit.add('expected_draft_sha256')
+    if b.audio_mix is None:omit.add('audio_mix')
     return r.canon(b.model_dump(exclude=omit))
 
 
@@ -72,7 +74,7 @@ def public(c,row):
 def preflight(pid,b):
     v.approved(b)
     if b.kind=='NARRATION':
-        if b.render_profile!='PREVIEW' or b.expected_draft_sha256 is not None:r.fail('Render profile applies only to video jobs')
+        if b.render_profile!='PREVIEW' or b.expected_draft_sha256 is not None or b.audio_mix is not None:r.fail('Render profile applies only to video jobs')
         if not b.voice_rights_confirmed:r.fail('Voice rights confirmation required')
         state=n.inspect(pid)
         if state['blockers'] or state.get('snapshot_sha256')!=b.expected_snapshot_sha256:r.fail('Narration unavailable or changed')

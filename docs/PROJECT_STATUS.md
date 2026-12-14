@@ -1,3 +1,7 @@
+## Recovery checkpoint R017 — 15 December 2026
+
+[R017 tracker](RECOVERY_INTEGRATION_R017.md): local audio mix/master and encoded QC implemented; 85 distinct focused tests pass. R016 published at dde71802; hosted R015/R016 CI succeeded. No production acceptance.
+
 ## Recovery checkpoint R016 — 15 December 2026
 
 [R016 tracker](RECOVERY_INTEGRATION_R016.md): non-destructive profile rerender, immutable historical MP4, version-pinned approvals and clone upgrade. 77 focused cases pass; R015 previously published at 0285c882. Full integration and production acceptance remain open.

@@ -197,7 +197,13 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    from app import recovery_visuals as vv
    from unittest.mock import patch
    previous=c.get(visual).json();pin=previous['draft_receipt_sha256'];old_bytes=result.content;old_doc=draft
-   request={**visual_req(previous),'expected_draft_sha256':pin,'render_profile':'FULL_HD'}
+   import math,struct
+   bed=io.BytesIO()
+   with wave.open(bed,'wb') as w:
+    w.setparams((1,2,22050,0,'NONE','not compressed'));w.writeframes(b''.join(struct.pack('<h',int(2500*math.sin(2*math.pi*330*i/22050))) for i in range(22050)))
+   music={'wav_base64':base64.b64encode(bed.getvalue()).decode(),'attribution':'Original test loop','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}
+   request={**visual_req(previous),'expected_draft_sha256':pin,'render_profile':'FULL_HD','audio_mix':{'music':music}}
+   assert c.post(visual+'/render',json={**request,'audio_mix':{'music':{**music,'rights_confirmed':False}}}).status_code==422
    assert c.post(visual+'/render',json={**request,'expected_draft_sha256':'0'*64}).status_code==409
    with patch.object(vv,'compose',side_effect=ValueError('injected failure')):
     assert c.post(visual+'/render',json=request).status_code==409
@@ -208,6 +214,7 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    now=c.get(visual).json();draft=now['draft'];result=c.get(visual+'/draft.mp4')
    assert draft['supersedes_receipt_sha256']==pin and now['snapshot_sha256']==previous['snapshot_sha256'] and now['assets']==previous['assets']
    assert draft['media']['width']==1080 and result.content!=old_bytes
+   master=draft['media']['audio_mastering'];assert master['encoded_audio_measured'] and master['music']['sha256']==hashlib.sha256(bed.getvalue()).hexdigest() and abs(master['integrated_lufs']+16)<=3 and master['true_peak_dbtp']<=-.5
    history=c.get(visual+'/versions').json()['versions'];assert len(history)==1 and history[0]['receipt']==old_doc and history[0]['historical']
    url=visual+'/versions/'+pin+'/draft.mp4';assert c.get(url).content==old_bytes
    assert c.get('/api/recovery/projects/'+other+'/visuals/versions/'+pin+'/draft.mp4').status_code==404

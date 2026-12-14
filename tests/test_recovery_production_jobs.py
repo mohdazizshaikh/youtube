@@ -152,7 +152,7 @@ def test_pipeline_stale_and_busy(queue,monkeypatch):
 
 def test_legacy_and_hd_checkpoint_command_binding(queue):
     from app import recovery_pipeline as p, recovery_research as r
-    legacy=queue.model_dump(exclude={'render_profile','expected_draft_sha256'})
+    legacy=queue.model_dump(exclude={'render_profile','expected_draft_sha256','audio_mix'})
     assert j.command_text(queue)==r.canon(legacy)
     a=p.approve('p',queue)
     hd=j.Enqueue.model_validate({**legacy,'kind':'RENDER','render_profile':'FULL_HD_CINEMATIC'})

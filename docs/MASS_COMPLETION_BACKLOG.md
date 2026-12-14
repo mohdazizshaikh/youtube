@@ -1,3 +1,7 @@
+## Recovery checkpoint R017 — 15 December 2026
+
+[R017 evidence](RECOVERY_INTEGRATION_R017.md): bounded reviewed music loop, narration ducking and mastering implemented; retain all 55 historical IDs/classifications. P0 recovered integration and cross-stage continuation; P1 professional voice/alignment, editable audio timeline and graphics, true moving-shot transitions and release QC. No broad package closed.
+
 ## Recovery checkpoint R016 — 15 December 2026
 
 [R016 evidence](RECOVERY_INTEGRATION_R016.md): non-destructive rerender and version history implemented. Preserve all 55 historical IDs/classifications. P0 recovered integration and cross-stage continuation; P1 audio mixing/mastering, editable motion graphics, true moving-shot overlaps, professional voice/alignment and final QC. No broad package closed.

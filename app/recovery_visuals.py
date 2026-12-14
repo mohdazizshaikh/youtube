@@ -13,7 +13,7 @@ from typing import Literal
 from fastapi import Response
 from pydantic import Field, StrictBool
 from PIL import Image
-from . import db, local_jobs, recovery_research as r, recovery_narration as n
+from . import db, local_jobs, recovery_research as r, recovery_narration as n, recovery_audio as mastering
 
 LIMIT = 8 * 1024 * 1024
 SLOT = threading.BoundedSemaphore(1)
@@ -22,6 +22,7 @@ Profile = Literal['PREVIEW', 'FULL_HD', 'FULL_HD_CINEMATIC', 'FULL_HD_MOTION']
 
 
 class Render(r.Command):
+    audio_mix: mastering.Mix | None = None
     render_profile: Profile = 'PREVIEW'
     expected_draft_sha256: str | None = Field(default=None,pattern=r'^[0-9a-f]{64}$')
 
@@ -161,7 +162,7 @@ def assign(pid,b,*,stock_binding=None,replace=False):
         return state(c,pid)[0]
 
 
-def compose(narr,ndoc,assets,fmt,profile='PREVIEW'):
+def compose(narr,ndoc,assets,fmt,profile='PREVIEW',audio_mix=None):
     width,height=profile_settings(fmt,profile)
     deadline=time.monotonic()+180
     def remaining():
@@ -173,6 +174,8 @@ def compose(narr,ndoc,assets,fmt,profile='PREVIEW'):
     byid={d['scene_id']:(row,d) for row,d in assets}
     with tempfile.TemporaryDirectory(prefix='viralos-r007-') as tmp:
         root=Path(tmp);(root/'audio.wav').write_bytes(narr['wav']);segments=[];previous=None;dissolves=0;motion_stills=0
+        audio_path=root/'audio.wav';master_receipt=None
+        if audio_mix is not None:audio_path,master_receipt=mastering.master(root,audio_mix,ndoc['sample_count'],rate,run,executable('ffmpeg'),remaining)
         for idx,t in enumerate(ndoc['scene_timing']):
             row,d=byid[t['scene_id']];folder=root/str(idx);folder.mkdir();path=input_media(row['media'],d['kind'],folder)
             target=(t['end_sample']*FPS+rate-1)//rate;count=target-end;end=target
@@ -197,12 +200,15 @@ def compose(narr,ndoc,assets,fmt,profile='PREVIEW'):
                 if not previous.is_file():raise ValueError('Missing transition frame')
             segments.append(f"file '{segment.name}'\n")
         (root/'segments.txt').write_text(''.join(segments),encoding='ascii'); out=root/'draft.mp4'
-        run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(root/'segments.txt'),'-i',str(root/'audio.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','96k' if profile=='PREVIEW' else '160k','-movflags','+faststart',str(out)],timeout=remaining())
+        run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(root/'segments.txt'),'-i',str(audio_path),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','96k' if profile=='PREVIEW' and audio_mix is None else '160k','-movflags','+faststart',str(out)],timeout=remaining())
         if out.stat().st_size>64*1024*1024:raise ValueError('Draft output limit')
         info=probe(out);streams=info['streams']; video=next(s for s in streams if s['codec_type']=='video');audio=next(s for s in streams if s['codec_type']=='audio')
         if (video['width'],video['height'])!=(width,height) or int(video['nb_frames'])!=end or abs(float(audio['duration'])-ndoc['sample_count']/rate)>0.15:raise ValueError('Output timing or format mismatch')
         run('ffmpeg',['-v','error','-xerror','-i',str(out),'-map','0:v:0','-map','0:a:0','-f','null','-'],timeout=remaining())
-        return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True,'render_profile':profile,'visual_fit':'CROP' if profile in ('FULL_HD_CINEMATIC','FULL_HD_MOTION') else 'CONTAIN','in_shot_fades':profile=='FULL_HD_CINEMATIC',**({'motion_stills':motion_stills,'freeze_dissolves':dissolves} if profile=='FULL_HD_MOTION' else {})}
+        if master_receipt is not None:
+            if audio['sample_rate']!='48000' or audio['channels']!=2:raise ValueError('Mastered audio format mismatch')
+            mastering.verify(out,master_receipt,executable('ffmpeg'),remaining)
+        return out.read_bytes(),{**({'audio_mastering':master_receipt} if master_receipt is not None else {}),'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True,'render_profile':profile,'visual_fit':'CROP' if profile in ('FULL_HD_CINEMATIC','FULL_HD_MOTION') else 'CONTAIN','in_shot_fades':profile=='FULL_HD_CINEMATIC',**({'motion_stills':motion_stills,'freeze_dissolves':dissolves} if profile=='FULL_HD_MOTION' else {})}
 
 
 def render_ready(view,b):
@@ -241,7 +247,7 @@ def render(pid,b,*,job_binding=None):
             c.execute('BEGIN');v,narr,ndoc,assets,_=state(c,pid)
             render_ready(v,b);capacity(c,pid,v)
             fmt=v['format']
-        try:raw,media=compose(narr,ndoc,assets,fmt,getattr(b,'render_profile','PREVIEW'))
+        try:raw,media=compose(narr,ndoc,assets,fmt,getattr(b,'render_profile','PREVIEW'),getattr(b,'audio_mix',None))
         except (ValueError,OSError,KeyError,TypeError,StopIteration,subprocess.SubprocessError,Image.DecompressionBombError):r.fail('Local visual draft composition failed; no output committed')
         doc={'project_id':pid,'snapshot_sha256':v['snapshot_sha256'],'mp4_sha256':n.sha(raw),'media':media,'reviewer':b.reviewer,'note':b.note,'owner_visual_review_required':True,'publication_authorized':False}
         if v['draft']:doc['supersedes_receipt_sha256']=v['draft_receipt_sha256']

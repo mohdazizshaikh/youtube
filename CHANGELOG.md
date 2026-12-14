@@ -1,3 +1,7 @@
+# 2026-12-15 — R017 audio mixing and mastering
+
+- Add opt-in reviewed PCM music loops, narration sidechain ducking, edge fades, two-pass loudnorm and encoded AAC verification; preserve previous versions and legacy approval hashes. No schema migration. See docs/RECOVERY_INTEGRATION_R017.md.
+
 # 2026-12-15 — R016 non-destructive multi-version rendering
 
 - Add exact-current-version approvals, immutable previous render history and historical downloads. Preserve original bytes and rollback on failure; add R016 staged schema and R013-schema clone upgrade. See docs/RECOVERY_INTEGRATION_R016.md.

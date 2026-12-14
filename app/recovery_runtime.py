@@ -52,7 +52,7 @@ def create_app():
     if {(m,r.path) for r in selected for m in r.methods} != ALLOWED:
         raise RuntimeError('Recovered route contract changed')
     app.router.routes.extend(selected)
-    from . import recovery_research, recovery_scenes, recovery_projects, recovery_narration, recovery_visuals, recovery_production_jobs, recovery_stock, recovery_stock_live
+    from . import recovery_research, recovery_scenes, recovery_projects, recovery_narration, recovery_visuals, recovery_production_jobs, recovery_stock, recovery_stock_live, recovery_worker
     recovery_research.register(app)
     recovery_scenes.register(app)
     recovery_projects.register(app)
@@ -61,6 +61,7 @@ def create_app():
     recovery_production_jobs.register(app)
     recovery_stock.register(app)
     recovery_stock_live.register(app)
+    recovery_worker.register(app)
     @app.get('/')
     def home():
         return FileResponse(ROOT/'app/static/recovery_runtime.html', headers={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})

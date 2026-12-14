@@ -59,3 +59,55 @@ def test_os_lock_released_on_worker_death(queue):
     finally:
         child.kill();child.wait(timeout=5);child.stdout.close()
     with j.worker_lock():pass
+
+
+def test_worker_dispatch_scope_and_no_retry(queue):
+    from app import recovery_worker as w
+    a=j.enqueue('p',queue)['job_id'];b=j.enqueue('other',queue)['job_id']
+    assert w.overview('p')['eligible_jobs'][0]['job_id']==a
+    result=w.dispatch('p',3);assert result['processed']==1 and result['outcomes'][0]['outcome']=='FAILED'
+    assert w.dispatch('p')['processed']==0
+    with db.read() as c:assert j.get(c,'other',b)['status']=='QUEUED'
+    assert w.dispatch(None)['processed']==1
+    assert w.dispatch(None)['processed']==0
+
+
+def test_worker_dependencies_and_reconciliation(queue):
+    from app import recovery_worker as w
+    a=j.enqueue('p',queue)['job_id'];b=j.enqueue('p',queue.model_copy(update={'kind':'RENDER'}))['job_id']
+    other=j.enqueue('other',queue)['job_id']
+    with db.transaction() as c:c.execute("UPDATE recovery_production_jobs SET status='RUNNING',attempts=1 WHERE job_id=?",(a,))
+    rows=w.candidates();assert rows[0]['job_id']==a and {x['job_id'] for x in rows}=={a,other}
+    assert w.dispatch('p')['outcomes'][0]['outcome']=='INTERRUPTED'
+    assert w.candidates('p')[0]['job_id']==b
+    with j.worker_lock():assert w.dispatch('p')['busy']
+    with db.read() as c:assert j.get(c,'p',b)['attempts']==0
+
+
+def test_worker_skips_corrupt_and_cancelled(queue):
+    from app import recovery_worker as w
+    a=j.enqueue('p',queue)['job_id'];b=j.enqueue('other',queue)['job_id']
+    with db.transaction() as c:c.execute("UPDATE recovery_production_jobs SET command_json='{}',created_at='0000' WHERE job_id=?",(a,))
+    result=w.dispatch(None);assert result['processed']==1 and [x['outcome'] for x in result['outcomes']]==['REJECTED_WITHOUT_DISPATCH','FAILED']
+    with db.read() as c:assert j.get(c,'p',a)['attempts']==0 and j.get(c,'other',b)['attempts']==1
+    cancelled=j.enqueue('other',queue)['job_id'];j.control('other',cancelled,'cancel')
+    assert cancelled not in {x['job_id'] for x in w.candidates()}
+    with pytest.raises(ValueError):w.dispatch(None,4)
+    with pytest.raises(SystemExit):w.main(['--all-projects'])
+
+
+def test_worker_watch_repeats_until_stopped(queue,monkeypatch,capsys):
+    from app import recovery_worker as w, recovery_runtime as runtime
+    monkeypatch.setattr(runtime,'validate',lambda:None)
+    monkeypatch.setattr(runtime,'DB',db.path())
+    jid=j.enqueue('p',queue)['job_id'];pauses=[]
+    def sleep(seconds):
+        pauses.append(seconds)
+        if len(pauses)==2:raise KeyboardInterrupt
+    monkeypatch.setattr(w.time,'sleep',sleep)
+    w.main(['--project','p','--execute','--watch','--poll-seconds','2'])
+    import json
+    reports=[json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert pauses==[2,2] and [x['processed'] for x in reports]==[1,0]
+    assert reports[0]['outcomes'][0]['job_id']==jid
+    assert all(not x['publication_authorized'] for x in reports)

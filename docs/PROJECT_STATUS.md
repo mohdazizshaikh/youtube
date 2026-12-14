@@ -1,3 +1,7 @@
+## Recovery checkpoint R011 — 15 December 2026
+
+[R011 tracker](RECOVERY_INTEGRATION_R011.md): approved local job polling and bounded project dispatch, 59 distinct focused cases passed. Existing R010 schema retained. New job approvals, professional output, unattended soak and release acceptance remain open. Stable main and historical requirements preserved.
+
 ## Recovery checkpoint R010 — 15 December 2026
 
 [R010 tracker](RECOVERY_INTEGRATION_R010.md): live-capable opt-in provider acquisition and local asset revision, with archived stale draft and verified rerender. 55 focused tests passed; external provider acceptance mocked only. Stable main, original migration gap and historical requirements preserved.

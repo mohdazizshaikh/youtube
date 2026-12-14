@@ -1,3 +1,7 @@
+# ViralOS — R011 approved-job orchestration
+
+Bounded local worker polling and project-scoped dispatch for previously approved narration/render jobs, with interrupted-job reconciliation. 59 distinct focused cases passed; no automatic approvals, retries or publication. See [R011 tracker](docs/RECOVERY_INTEGRATION_R011.md).
+
 # ViralOS — R010 opt-in stock acquisition and visual revision
 
 Opt-in Pexels search and reviewed CDN acquisition, local scene replacement, immutable archived inputs/drafts and render invalidation. 55 focused tests passed; provider responses mocked, real credentials and full acceptance pending. See [R010 tracker](docs/RECOVERY_INTEGRATION_R010.md).

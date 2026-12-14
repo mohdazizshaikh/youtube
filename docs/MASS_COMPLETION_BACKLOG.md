@@ -1,3 +1,7 @@
+## Recovery checkpoint R011 — 15 December 2026
+
+[R011 evidence](RECOVERY_INTEGRATION_R011.md): bounded approved-job polling and orchestration. All 55 IDs and historical classifications retained; no broad package fully accepted. Next P0: dependency-driven job creation with review, staged upgrade, stock replacement and integrated dependency.
+
 ## Recovery checkpoint R010 — 15 December 2026
 
 [R010 evidence](RECOVERY_INTEGRATION_R010.md): opt-in Pexels acquisition and local asset revision with draft invalidation. All 55 IDs and historical acceptance classifications retained. Next P0: unattended orchestration, stock replacement, staged upgrade and integrated dependency. No broad package fully accepted.

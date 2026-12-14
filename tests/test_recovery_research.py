@@ -104,7 +104,11 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   with db.transaction() as conn:conn.execute("UPDATE recovery_production_jobs SET status='RUNNING',attempts=1 WHERE job_id=?",(jid,))
   assert job_action(jid,'run').json()['status']=='INTERRUPTED'
   assert job_action(jid,'retry').json()['status']=='QUEUED'
-  assert job_action(jid,'run').json()['status']=='SUCCEEDED'
+  orchestration='/api/recovery/projects/'+new+'/orchestration'
+  assert c.get(orchestration).json()['eligible_jobs'][0]['job_id']==jid
+  assert c.post(orchestration+'/dispatch',json={'owner_confirmed':False}).status_code==409
+  worker=__import__('subprocess').run([sys.executable,'-m','app.recovery_worker','--project',new,'--execute'],capture_output=True,text=True,timeout=30)
+  assert worker.returncode==0,worker.stderr;assert json.loads(worker.stdout)['outcomes'][0]['outcome']=='SUCCEEDED'
   doc=c.get(n).json()['result'];assert doc['production_job_id']==jid
   with db.transaction() as conn:conn.execute("UPDATE recovery_production_jobs SET status='RUNNING' WHERE job_id=?",(jid,))
   assert job_action(jid,'run').json()['status']=='SUCCEEDED'
@@ -170,7 +174,7 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    else:raise AssertionError('Discovery receipt mutable')
    assert c.post(visual+'/assign',json=payload).status_code==409
   v=c.get(visual).json();assert not v['missing_scene_ids'];assert c.post(visual+'/render',json={**visual_req(v),'expected_snapshot_sha256':'0'*64}).status_code==409
-  a=queue('RENDER',{**visual_req(v),'voice_rights_confirmed':False});assert a.status_code==201,a.text;renderjid=a.json()['job_id'];a=job_action(renderjid,'run');assert a.json()['status']=='SUCCEEDED',a.text;draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid;assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
+  a=queue('RENDER',{**visual_req(v),'voice_rights_confirmed':False});assert a.status_code==201,a.text;renderjid=a.json()['job_id'];a=c.post(orchestration+'/dispatch',json={'owner_confirmed':True,'max_jobs':3});assert a.status_code==200 and a.json()['outcomes'][0]['outcome']=='SUCCEEDED',a.text;draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid;assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640
   result=c.get(visual+'/draft.mp4');assert result.status_code==200 and hashlib.sha256(result.content).hexdigest()==draft['mp4_sha256'];assert c.post(visual+'/render',json=visual_req(v)).status_code==409
   current=c.get(visual).json();replacement=io.BytesIO();Image.new('RGB',(96,64),(20,200,60)).save(replacement,format='PNG')
   replace={**visual_req(current),'scene_id':v['assets'][0]['scene_id'],'kind':'IMAGE','media_base64':base64.b64encode(replacement.getvalue()).decode(),'attribution':'Original replacement fixture','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}

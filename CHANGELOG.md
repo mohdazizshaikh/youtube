@@ -1,3 +1,8 @@
+# 2026-12-15 — R011 approved-job orchestration
+
+- Add explicitly launched local polling worker, project scope, dependency-aware candidate selection and bounded batch dispatch. Preserve existing approval and retry gates.
+- 59 distinct focused cases passed; no new schema, automatic job creation or release authority. See docs/RECOVERY_INTEGRATION_R011.md.
+
 # 2026-12-15 — R010 stock acquisition and visual revision
 
 - Add explicit opt-in Pexels search and bounded CDN download with receipt-bound provenance; no independent licence verification.

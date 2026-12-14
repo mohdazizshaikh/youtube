@@ -1,3 +1,7 @@
+## Recovery checkpoint R009 — 15 December 2026
+
+[R009 evidence](RECOVERY_INTEGRATION_R009.md): stock metadata ranking, immutable provenance and reviewed local assignment. All 55 package IDs and acceptance classifications retained. Next P0: live provider search/download, revisions, orchestration and mastering.
+
 ## Recovery checkpoint R008 — 14 December 2026
 
 [R008 evidence](RECOVERY_INTEGRATION_R008.md): durable local production commands, worker lock, retry/cancel and committed-output reconciliation. All 55 package IDs and prior classifications retained; no broad package fully accepted. Next P0: stock discovery, rights-aware selection, visual revisions and mastering.

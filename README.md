@@ -1,3 +1,7 @@
+# ViralOS — R009 rights-aware stock suggestions
+
+Import supplied Pexels photo/video result JSON, rank per narrated scene, review rights and assign local media with immutable discovery provenance. 44 focused tests passed. Offline intake only; live provider search/download, independent licence verification and release acceptance pending. See [R009 tracker](docs/RECOVERY_INTEGRATION_R009.md).
+
 # ViralOS — R008 durable local production
 
 Queue exact reviewed narration/render commands, then explicitly dispatch, cancel, retry or reconcile interrupted jobs through the isolated Workbench. 37 focused tests passed; no unattended worker or publication authority. See [R008 tracker](docs/RECOVERY_INTEGRATION_R008.md).

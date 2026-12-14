@@ -81,6 +81,9 @@ def state(c,pid):
             d=json.loads(row['receipt_json'])
             if (r.sha(row['receipt_json'])!=row['receipt_sha256'] or d['project_id']!=pid or d['scene_id']!=row['scene_id'] or d['scene_id'] not in ids or d['narration_sha256']!=narr['receipt_sha256'] or n.sha(row['media'])!=d['media_sha256'] or d['owner_rights_attested'] is not True or d['kind'] not in ('IMAGE','VIDEO')):raise ValueError('binding')
         except (ValueError,KeyError,TypeError):r.fail('Visual asset integrity or source binding changed')
+        if 'stock_provenance' in d:
+            from .recovery_stock import verify_provenance
+            verify_provenance(c,d)
         assets.append((row,d))
     fmt=db.one(c,'SELECT format FROM content_projects WHERE project_id=?',(pid,))['format']
     pin=r.sha(r.canon([fmt,narr['receipt_sha256'],[a[0]['receipt_sha256'] for a in assets]]))
@@ -98,7 +101,7 @@ def inspect(pid):
     with db.read() as c:c.execute('BEGIN');return state(c,pid)[0]
 
 
-def assign(pid,b):
+def assign(pid,b,*,stock_binding=None):
     approved(b)
     if not b.rights_confirmed or len(b.attribution.strip())<5:r.fail('Rights and attribution required')
     try:
@@ -109,6 +112,7 @@ def assign(pid,b):
         v,narr,_,_,_=state(c,pid)
         if v['snapshot_sha256']!=b.expected_snapshot_sha256 or v['draft'] or b.scene_id not in v['missing_scene_ids']:r.fail('Scene assignment changed or already exists; reload')
         doc={'project_id':pid,'scene_id':b.scene_id,'kind':b.kind,'media_sha256':n.sha(raw),'narration_sha256':narr['receipt_sha256'],'attribution':b.attribution,'rights_basis':b.rights_basis,'owner_rights_attested':True,'reviewer':b.reviewer,'note':b.note,'publication_authorized':False}
+        if stock_binding:doc['stock_provenance']=stock_binding(c,narr)
         text=r.canon(doc);c.execute('INSERT INTO recovery_visual_assets VALUES(?,?,?,?,?)',(pid,b.scene_id,text,r.sha(text),raw))
         return state(c,pid)[0]
 

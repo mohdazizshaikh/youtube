@@ -1,3 +1,8 @@
+# 2026-12-15 — R009 stock discovery intake
+
+- Add bounded offline photo/video result parsing, contextual ranking, immutable receipts, reviewed local assignment and Workbench controls.
+- 44 focused tests passed; no live provider or independent licence verification. See docs/RECOVERY_INTEGRATION_R009.md.
+
 # 2026-12-14 — R008 durable local production jobs
 
 - Persist exact narration and render commands; add cross-process worker admission, crash reconciliation, bounded retry, cancellation and Workbench job controls.

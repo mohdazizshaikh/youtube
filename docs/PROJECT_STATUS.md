@@ -1,3 +1,7 @@
+## Recovery checkpoint R009 — 15 December 2026
+
+[R009 tracker](RECOVERY_INTEGRATION_R009.md): scene-ranked supplied Pexels photo/video metadata and reviewed local assignment integrated; 44 focused tests passed. Live search/download and professional acceptance pending. Candidate branch unchanged; original migration gap retained.
+
 ## Recovery checkpoint R008 — 14 December 2026
 
 R001–R007 retained. Durable local narration/render dispatch, interruption reconciliation and bounded retries implemented in isolated runtime; 37 focused tests passed. Operator-triggered only. See [R008 tracker](RECOVERY_INTEGRATION_R008.md). Automatic stock discovery, autonomous orchestration, asset revisions, full regression and external acceptance remain open. Stable main preserved.

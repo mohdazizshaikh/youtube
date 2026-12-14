@@ -134,7 +134,22 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    assert c.post(visual+'/assign',json={**payload,'rights_confirmed':False}).status_code==409
    assert c.post(visual+'/assign',json={**payload,'media_base64':'YWFhYQ=='}).status_code==409
    assert c.post(visual+'/assign',json={**payload,'scene_id':'wrong'}).status_code==409
-   a=c.post(visual+'/assign',json=payload);assert a.status_code==201,a.text
+   stock='/api/recovery/projects/'+new+'/stock'
+   photo={'id':71,'width':960,'height':640,'url':'https://www.pexels.com/photo/fixture-71/','photographer':'Fixture creator','photographer_url':'https://www.pexels.com/@fixture','alt':excerpt,'src':{'medium':'https://images.pexels.com/photos/71/fixture.jpg'}}
+   movie={'id':72,'duration':1,'url':'https://www.pexels.com/video/fixture-72/','user':{'name':'Fixture creator','url':'https://www.pexels.com/@fixture'},'video_files':[{'id':73,'width':96,'height':64,'file_type':'video/mp4','quality':'sd','link':'https://videos.pexels.com/video-files/72/fixture.mp4'}]}
+   discovery={**visual_req(current),'scene_id':sceneid,'kind':kind,'query':'fixture observation','provider_json':json.dumps({'photos':[photo,{**photo,'id':99,'src':{'medium':'https://evil.example/fixture.jpg'}}]} if kind=='IMAGE' else {'videos':[movie]})}
+   assert c.post(stock,json={**discovery,'owner_confirmed':False}).status_code==409
+   assert c.post(stock,json={**discovery,'expected_snapshot_sha256':'0'*64}).status_code==409
+   a=c.post(stock,json=discovery);assert a.status_code==201,a.text;found=a.json();assert len(found['results'])==1 and not found['outbound_network_request_performed'] and not found['licence_independently_verified']
+   assert c.get(stock).json()['discoveries'][0]==found
+   selection={**payload,'rights_basis':'OWNER_LICENSED','discovery_id':found['discovery_id'],'discovery_sha256':found['record_sha256'],'result_id':found['results'][0]['result_id'],'owner_reviewed_provider_and_licence':True,'owner_attested_local_bytes_match':True}
+   for change in ({'owner_reviewed_provider_and_licence':False},{'owner_attested_local_bytes_match':False},{'discovery_sha256':'0'*64},{'result_id':100},{'rights_basis':'OWNER_ORIGINAL'}):assert c.post(stock+'/select',json={**selection,**change}).status_code==409
+   a=c.post(stock+'/select',json=selection);assert a.status_code==201,a.text;prov=next(x for x in a.json()['assets'] if x['scene_id']==sceneid)['stock_provenance'];assert prov['discovery_sha256']==found['record_sha256'] and not prov['local_bytes_provider_match_verified']
+   assert c.post(stock+'/select',json=selection).status_code==409
+   try:
+    with db.transaction() as conn:conn.execute('DELETE FROM recovery_stock_discoveries WHERE discovery_id=?',(found['discovery_id'],))
+   except sqlite3.IntegrityError:pass
+   else:raise AssertionError('Discovery receipt mutable')
    assert c.post(visual+'/assign',json=payload).status_code==409
   v=c.get(visual).json();assert not v['missing_scene_ids'];assert c.post(visual+'/render',json={**visual_req(v),'expected_snapshot_sha256':'0'*64}).status_code==409
   a=queue('RENDER',{**visual_req(v),'voice_rights_confirmed':False});assert a.status_code==201,a.text;renderjid=a.json()['job_id'];a=job_action(renderjid,'run');assert a.json()['status']=='SUCCEEDED',a.text;draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid;assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert draft['media']['width']==360 and draft['media']['height']==640

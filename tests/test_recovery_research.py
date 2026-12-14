@@ -184,13 +184,14 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   v=c.get(visual).json();assert not v['missing_scene_ids'];assert c.post(visual+'/render',json={**visual_req(v),'expected_snapshot_sha256':'0'*64}).status_code==409
   pipeline='/api/recovery/projects/'+new+'/pipeline';assert c.get(pipeline).json()['stage']=='RENDER_REVIEW_REQUIRED'
   render_command={**visual_req(v),'voice_rights_confirmed':False,'kind':'RENDER'}
-  if locale=='en-US' and engine=='espeak':render_command['render_profile']='FULL_HD_CINEMATIC'
+  if locale in ('en-US','en-IN') and engine=='espeak':render_command['render_profile']='FULL_HD_MOTION'
   assert c.post(pipeline,json={**render_command,'owner_confirmed':False}).status_code==409
   a=c.post(pipeline,json=render_command);assert a.status_code==201,a.text;step=a.json();assert step['status']=='PENDING' and step['job_id'] is None
   assert c.post(pipeline,json=render_command).status_code==409
   a=c.post(orchestration+'/dispatch',json={'owner_confirmed':True,'max_jobs':3});assert a.status_code==200 and a.json()['outcomes'][0]['outcome']=='SUCCEEDED',a.text;assert a.json()['pipeline']['created']==1;renderjid=a.json()['pipeline']['outcomes'][0]['job_id'];draft=c.get(visual).json()['draft'];assert draft['production_job_id']==renderjid
   overview=c.get(pipeline).json();assert overview['stage']=='DRAFT_READY' and overview['checkpoints'][-1]['job_status']=='SUCCEEDED';assert c.post(orchestration+'/dispatch',json={'owner_confirmed':True,'max_jobs':3}).json()['processed']==0
   assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert (draft['media']['width'],draft['media']['height'])==((1080,1920) if render_command.get('render_profile') else (360,640));assert draft['media']['render_profile']==render_command.get('render_profile','PREVIEW')
+  if render_command.get('render_profile')=='FULL_HD_MOTION':assert draft['media']['motion_stills']==1 and draft['media']['freeze_dissolves']==len(parts)-1
   result=c.get(visual+'/draft.mp4');assert result.status_code==200 and hashlib.sha256(result.content).hexdigest()==draft['mp4_sha256'];assert c.post(visual+'/render',json=visual_req(v)).status_code==409
   current=c.get(visual).json();replacement=io.BytesIO();Image.new('RGB',(96,64),(20,200,60)).save(replacement,format='PNG')
   replace={**visual_req(current),'scene_id':v['assets'][0]['scene_id'],'kind':'IMAGE','media_base64':base64.b64encode(replacement.getvalue()).decode(),'attribution':'Original replacement fixture','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}

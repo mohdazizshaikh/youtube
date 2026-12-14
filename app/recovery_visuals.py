@@ -18,7 +18,7 @@ from . import db, local_jobs, recovery_research as r, recovery_narration as n
 LIMIT = 8 * 1024 * 1024
 SLOT = threading.BoundedSemaphore(1)
 FPS = 25
-Profile = Literal['PREVIEW', 'FULL_HD', 'FULL_HD_CINEMATIC']
+Profile = Literal['PREVIEW', 'FULL_HD', 'FULL_HD_CINEMATIC', 'FULL_HD_MOTION']
 
 
 class Render(r.Command):
@@ -26,14 +26,20 @@ class Render(r.Command):
 
 
 def profile_settings(fmt, profile):
-    if fmt not in ('SHORT','LONG') or profile not in ('PREVIEW','FULL_HD','FULL_HD_CINEMATIC'):
+    if fmt not in ('SHORT','LONG') or profile not in ('PREVIEW','FULL_HD','FULL_HD_CINEMATIC','FULL_HD_MOTION'):
         raise ValueError('Unsupported render format or profile')
     width,height=(360,640) if fmt=='SHORT' else (640,360)
     if profile!='PREVIEW':width,height=width*3,height*3
     return width,height
 
 
-def shot_filter(width,height,count,profile):
+def shot_filter(width,height,count,profile,kind='VIDEO'):
+    if profile=='FULL_HD_MOTION':
+        if kind=='IMAGE':
+            w,h=width*2,height*2
+            return (f'scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,'
+                    f"zoompan=z='1+0.12*on/{max(1,count-1)}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={count}:s={width}x{height}:fps={FPS}")
+        return f'scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1,fps={FPS}'
     if profile=='FULL_HD_CINEMATIC':
         # In-shot fades, not overlapping transitions: narration timing stays exact.
         fade=min(6,(count-1)//3)
@@ -165,13 +171,29 @@ def compose(narr,ndoc,assets,fmt,profile='PREVIEW'):
     rate=ndoc['voice']['sample_rate']; end=0
     byid={d['scene_id']:(row,d) for row,d in assets}
     with tempfile.TemporaryDirectory(prefix='viralos-r007-') as tmp:
-        root=Path(tmp);(root/'audio.wav').write_bytes(narr['wav']);segments=[]
+        root=Path(tmp);(root/'audio.wav').write_bytes(narr['wav']);segments=[];previous=None;dissolves=0;motion_stills=0
         for idx,t in enumerate(ndoc['scene_timing']):
             row,d=byid[t['scene_id']];folder=root/str(idx);folder.mkdir();path=input_media(row['media'],d['kind'],folder)
             target=(t['end_sample']*FPS+rate-1)//rate;count=target-end;end=target
             if count<1:raise ValueError('Scene too short for draft frame rate')
             segment=root/f's{idx}.mp4';loop=['-loop','1','-framerate',str(FPS)] if d['kind']=='IMAGE' else ['-stream_loop','-1']
-            run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe',*loop,'-i',str(path),'-map','0:v:0','-an','-vf',shot_filter(width,height,count,profile),'-frames:v',str(count),'-c:v','libx264',*encode,'-pix_fmt','yuv420p',str(segment)],timeout=remaining())
+            filters=shot_filter(width,height,count,profile,d['kind'])
+            extra=[];mapping=['-map','0:v:0','-vf',filters];threading_args=[]
+            if profile=='FULL_HD_MOTION':
+                threading_args=['-filter_threads','1','-filter_complex_threads','1']
+                if d['kind']=='IMAGE':loop=[];motion_stills+=1
+                fade=min(6,(count-1)//2)
+                if previous is not None and fade:
+                    extra=['-loop','1','-framerate',str(FPS),'-i',str(previous)]
+                    graph=(f'[0:v]{filters},format=yuva420p,setpts=PTS-STARTPTS,fade=t=in:s=0:n={fade}:alpha=1[new];'
+                           '[1:v]format=yuv420p,setsar=1,setpts=PTS-STARTPTS[old];'
+                           '[old][new]overlay=shortest=1:format=yuv420[out]')
+                    mapping=['-filter_complex',graph,'-map','[out]'];dissolves+=1
+            run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe',*threading_args,*loop,'-i',str(path),*extra,*mapping,'-an','-frames:v',str(count),'-c:v','libx264',*encode,'-pix_fmt','yuv420p',str(segment)],timeout=remaining())
+            if profile=='FULL_HD_MOTION' and idx+1<len(ndoc['scene_timing']):
+                previous=root/f'last{idx}.png'
+                run('ffmpeg',['-v','error','-xerror','-y','-i',str(segment),'-vf',f'select=eq(n\\,{count-1})','-frames:v','1','-threads','1',str(previous)],timeout=remaining())
+                if not previous.is_file():raise ValueError('Missing transition frame')
             segments.append(f"file '{segment.name}'\n")
         (root/'segments.txt').write_text(''.join(segments),encoding='ascii'); out=root/'draft.mp4'
         run('ffmpeg',['-v','error','-xerror','-y','-protocol_whitelist','file,pipe','-f','concat','-safe','1','-i',str(root/'segments.txt'),'-i',str(root/'audio.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','96k' if profile=='PREVIEW' else '160k','-movflags','+faststart',str(out)],timeout=remaining())
@@ -179,7 +201,7 @@ def compose(narr,ndoc,assets,fmt,profile='PREVIEW'):
         info=probe(out);streams=info['streams']; video=next(s for s in streams if s['codec_type']=='video');audio=next(s for s in streams if s['codec_type']=='audio')
         if (video['width'],video['height'])!=(width,height) or int(video['nb_frames'])!=end or abs(float(audio['duration'])-ndoc['sample_count']/rate)>0.15:raise ValueError('Output timing or format mismatch')
         run('ffmpeg',['-v','error','-xerror','-i',str(out),'-map','0:v:0','-map','0:a:0','-f','null','-'],timeout=remaining())
-        return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True,'render_profile':profile,'visual_fit':'CROP' if profile=='FULL_HD_CINEMATIC' else 'CONTAIN','in_shot_fades':profile=='FULL_HD_CINEMATIC'}
+        return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True,'render_profile':profile,'visual_fit':'CROP' if profile in ('FULL_HD_CINEMATIC','FULL_HD_MOTION') else 'CONTAIN','in_shot_fades':profile=='FULL_HD_CINEMATIC',**({'motion_stills':motion_stills,'freeze_dissolves':dissolves} if profile=='FULL_HD_MOTION' else {})}
 
 
 def render(pid,b,*,job_binding=None):

@@ -1,3 +1,7 @@
+# ViralOS — R015 Full HD motion composition
+
+Choose the fourth reviewed profile for centered still-image zoom and narration-preserving freeze-frame dissolves. Existing R013 schema and legacy approval hashes retained. See [R015 tracker](docs/RECOVERY_INTEGRATION_R015.md).
+
 # ViralOS — R014 Full HD visual production
 
 Choose preview, Full HD fit or Full HD cinematic crop/fades on the next reviewed render. Existing R013 schema and legacy job hashes retained. 69 distinct focused tests passed. See [R014 tracker](docs/RECOVERY_INTEGRATION_R014.md).

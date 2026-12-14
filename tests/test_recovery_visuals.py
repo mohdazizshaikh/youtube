@@ -80,3 +80,22 @@ def test_profile_validation():
     assert 'fade=' not in shot_filter(1080,1920,2,'FULL_HD_CINEMATIC')
     with pytest.raises(ValueError):profile_settings('SHORT','unknown')
     with pytest.raises(ValidationError):Render(expected_snapshot_sha256='a'*64,reviewer='Owner',note='Review footage',owner_confirmed=True,render_profile='4K')
+
+
+@pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'),reason='Local FFmpeg required')
+def test_motion_zoom_and_freeze_dissolve(tmp_path):
+    from PIL import ImageDraw
+    wav=io.BytesIO()
+    with wave.open(wav,'wb') as w:
+        w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050);w.writeframes(b'\x00\x01'*44100)
+    image=io.BytesIO();im=Image.new('RGB',(1920,1080),'blue');ImageDraw.Draw(im).rectangle((480,0,800,1079),fill='white');im.save(image,'PNG')
+    clip=tmp_path/'clip.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=c=red:s=96x64:r=25','-t','0.2','-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(clip)],check=True)
+    raw,receipt=compose({'wav':wav.getvalue()},{'voice':{'sample_rate':22050},'sample_count':44100,'scene_timing':[{'scene_id':'a','end_sample':22050},{'scene_id':'b','end_sample':44100}]},[({'media':image.getvalue()},{'scene_id':'a','kind':'IMAGE'}),({'media':clip.read_bytes()},{'scene_id':'b','kind':'VIDEO'})],'LONG','FULL_HD_MOTION')
+    assert receipt['frames']==50 and receipt['motion_stills']==1 and receipt['freeze_dissolves']==1 and receipt['full_decode_passed']
+    out=tmp_path/'motion.mp4';out.write_bytes(raw)
+    def pixel(t,x=960):
+        return subprocess.check_output(['ffmpeg','-v','error','-ss',t,'-i',str(out),'-frames:v','1','-vf',f'crop=2:2:{x}:540','-pix_fmt','rgb24','-f','rawvideo','-'])[:3]
+    assert pixel('0.04',450)[0]<40 and pixel('0.92',450)[0]>180  # left edge moves outward
+    start=pixel('1.00');mid=pixel('1.12');end=pixel('1.32')
+    assert start[2]>170 and start[0]<50 and mid[0]>60 and mid[2]>60 and end[0]>170 and end[2]<50

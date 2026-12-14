@@ -1,3 +1,7 @@
+# 2026-12-15 — R015 Full HD motion composition
+
+- Add profile-bound still zoom and bounded alpha-overlay freeze dissolves; retain exact narration frame allocation and prior profiles. No publication authority. See docs/RECOVERY_INTEGRATION_R015.md.
+
 # 2026-12-15 — R014 Full HD visual production
 
 - Add profile-bound 1080p portrait/landscape rendering, crop and in-shot fades, Workbench selection and legacy command compatibility.

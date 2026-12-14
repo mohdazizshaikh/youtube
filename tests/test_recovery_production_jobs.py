@@ -152,7 +152,7 @@ def test_pipeline_stale_and_busy(queue,monkeypatch):
 
 def test_legacy_and_hd_checkpoint_command_binding(queue):
     from app import recovery_pipeline as p, recovery_research as r
-    legacy=queue.model_dump(exclude={'render_profile'})
+    legacy=queue.model_dump(exclude={'render_profile','expected_draft_sha256'})
     assert j.command_text(queue)==r.canon(legacy)
     a=p.approve('p',queue)
     hd=j.Enqueue.model_validate({**legacy,'kind':'RENDER','render_profile':'FULL_HD_CINEMATIC'})
@@ -163,3 +163,15 @@ def test_legacy_and_hd_checkpoint_command_binding(queue):
             linked=p.get(c,pid,step['step_id']);job=j.get(c,pid,linked['job_id'])
             assert job['command_sha256']==step['command_sha256']
             assert j.command(job).render_profile==profile
+
+
+def test_rerender_command_bound_to_current_receipt(queue):
+    from app import recovery_research as r, recovery_visuals as v, recovery_pipeline as p
+    body=j.Enqueue.model_validate({**queue.model_dump(),'kind':'RENDER','expected_draft_sha256':'b'*64,'render_profile':'FULL_HD'})
+    view={'snapshot_sha256':'a'*64,'missing_scene_ids':[],'draft_receipt_sha256':'b'*64}
+    v.render_ready(view,body)
+    with pytest.raises(HTTPException,match='version changed'):v.render_ready({**view,'draft_receipt_sha256':'c'*64},body)
+    step=p.approve('p',body);assert p.advance(None)['created']==1
+    with db.read() as c:
+        row=p.get(c,'p',step['step_id']);job=j.get(c,'p',row['job_id'])
+        assert j.command(job).expected_draft_sha256=='b'*64 and job['command_sha256']==r.sha(j.command_text(body))

@@ -1,3 +1,7 @@
+## Recovery checkpoint R016 — 15 December 2026
+
+[R016 evidence](RECOVERY_INTEGRATION_R016.md): non-destructive rerender and version history implemented. Preserve all 55 historical IDs/classifications. P0 recovered integration and cross-stage continuation; P1 audio mixing/mastering, editable motion graphics, true moving-shot overlaps, professional voice/alignment and final QC. No broad package closed.
+
 ## Recovery checkpoint R015 — 15 December 2026
 
 [R015 evidence](RECOVERY_INTEGRATION_R015.md): bounded still zoom and freeze-frame dissolves implemented. Preserve all 55 historical IDs/classifications. P0 integration and cross-stage continuation, non-destructive profile rerender; P1 editable motion graphics, true moving-shot overlaps, professional voice/alignment, mastering/QC. No broad package closed.

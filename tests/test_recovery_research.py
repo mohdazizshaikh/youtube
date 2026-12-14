@@ -193,6 +193,29 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   assert draft['media']['full_decode_passed'] and not draft['publication_authorized'];assert (draft['media']['width'],draft['media']['height'])==((1080,1920) if render_command.get('render_profile') else (360,640));assert draft['media']['render_profile']==render_command.get('render_profile','PREVIEW')
   if render_command.get('render_profile')=='FULL_HD_MOTION':assert draft['media']['motion_stills']==1 and draft['media']['freeze_dissolves']==len(parts)-1
   result=c.get(visual+'/draft.mp4');assert result.status_code==200 and hashlib.sha256(result.content).hexdigest()==draft['mp4_sha256'];assert c.post(visual+'/render',json=visual_req(v)).status_code==409
+  if locale=='hi-IN':
+   from app import recovery_visuals as vv
+   from unittest.mock import patch
+   previous=c.get(visual).json();pin=previous['draft_receipt_sha256'];old_bytes=result.content;old_doc=draft
+   request={**visual_req(previous),'expected_draft_sha256':pin,'render_profile':'FULL_HD'}
+   assert c.post(visual+'/render',json={**request,'expected_draft_sha256':'0'*64}).status_code==409
+   with patch.object(vv,'compose',side_effect=ValueError('injected failure')):
+    assert c.post(visual+'/render',json=request).status_code==409
+   assert c.get(visual+'/draft.mp4').content==old_bytes and c.get(visual+'/versions').json()['versions']==[]
+   a=c.post(pipeline,json={**request,'kind':'RENDER','voice_rights_confirmed':False});assert a.status_code==201,a.text
+   assert c.post(visual+'/render',json=request).status_code==409
+   a=c.post(orchestration+'/dispatch',json={'owner_confirmed':True,'max_jobs':3});assert a.status_code==200 and a.json()['outcomes'][0]['outcome']=='SUCCEEDED',a.text
+   now=c.get(visual).json();draft=now['draft'];result=c.get(visual+'/draft.mp4')
+   assert draft['supersedes_receipt_sha256']==pin and now['snapshot_sha256']==previous['snapshot_sha256'] and now['assets']==previous['assets']
+   assert draft['media']['width']==1080 and result.content!=old_bytes
+   history=c.get(visual+'/versions').json()['versions'];assert len(history)==1 and history[0]['receipt']==old_doc and history[0]['historical']
+   url=visual+'/versions/'+pin+'/draft.mp4';assert c.get(url).content==old_bytes
+   assert c.get('/api/recovery/projects/'+other+'/visuals/versions/'+pin+'/draft.mp4').status_code==404
+   assert c.post(visual+'/render',json=request).status_code==409
+   try:
+    with db.transaction() as conn:conn.execute('DELETE FROM recovery_render_versions WHERE project_id=?',(new,))
+   except sqlite3.IntegrityError:pass
+   else:raise AssertionError('Archived render mutable')
   current=c.get(visual).json();replacement=io.BytesIO();Image.new('RGB',(96,64),(20,200,60)).save(replacement,format='PNG')
   replace={**visual_req(current),'scene_id':v['assets'][0]['scene_id'],'kind':'IMAGE','media_base64':base64.b64encode(replacement.getvalue()).decode(),'attribution':'Original replacement fixture','rights_basis':'OWNER_ORIGINAL','rights_confirmed':True}
   assert c.post(visual+'/replace',json={**replace,'rights_confirmed':False}).status_code==409
@@ -212,6 +235,7 @@ with TestClient(create_app(),base_url='http://localhost') as c:
    a=c.post(visual+'/replace',json=replace);assert a.status_code==201,a.text;revised=a.json()
   assert revised['draft'] is None and revised['snapshot_sha256']!=current['snapshot_sha256']
   assert c.get(visual+'/draft.mp4').status_code==404 and c.post(visual+'/replace',json=replace).status_code==409
+  if locale=='hi-IN':assert c.get(url).content==old_bytes
   history=c.get(visual+'/revisions');assert history.status_code==200,history.text;record=history.json()['revisions'][0];assert record['prior_draft_receipt']==draft
   with db.read() as conn:
    prior=db.one(conn,'SELECT * FROM recovery_visual_revisions WHERE revision_id=?',(record['revision_id'],));assert prior['prior_mp4']==result.content

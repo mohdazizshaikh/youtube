@@ -4,18 +4,21 @@ import json
 import sqlite3
 from typing import Literal
 from fastapi import HTTPException, Response
-from pydantic import BaseModel, ConfigDict, StrictBool, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 from . import db, local_jobs, recovery_research as r, recovery_narration as n, recovery_visuals as v
 
 
 class Enqueue(n.Generate):
     kind: Literal['NARRATION', 'RENDER']
     render_profile: v.Profile = 'PREVIEW'
+    expected_draft_sha256: str | None = Field(default=None,pattern=r'^[0-9a-f]{64}$')
 
 
 def command_text(b):
     # Legacy R012 approvals must retain their byte-identical command hash.
-    return r.canon(b.model_dump(exclude={'render_profile'} if b.render_profile=='PREVIEW' else set()))
+    omit={'render_profile'} if b.render_profile=='PREVIEW' else set()
+    if b.expected_draft_sha256 is None:omit.add('expected_draft_sha256')
+    return r.canon(b.model_dump(exclude=omit))
 
 
 class Confirm(BaseModel):
@@ -69,13 +72,14 @@ def public(c,row):
 def preflight(pid,b):
     v.approved(b)
     if b.kind=='NARRATION':
-        if b.render_profile!='PREVIEW':r.fail('Render profile applies only to video jobs')
+        if b.render_profile!='PREVIEW' or b.expected_draft_sha256 is not None:r.fail('Render profile applies only to video jobs')
         if not b.voice_rights_confirmed:r.fail('Voice rights confirmation required')
         state=n.inspect(pid)
         if state['blockers'] or state.get('snapshot_sha256')!=b.expected_snapshot_sha256:r.fail('Narration unavailable or changed')
     else:
-        state=v.inspect(pid)
-        if state['draft'] or state['missing_scene_ids'] or state['snapshot_sha256']!=b.expected_snapshot_sha256:r.fail('Render unavailable or changed')
+        with db.read() as c:
+            c.execute('BEGIN');state=v.state(c,pid)[0]
+            v.render_ready(state,b);v.capacity(c,pid,state)
 
 
 def enqueue_in_transaction(c,pid,b):

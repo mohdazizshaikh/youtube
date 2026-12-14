@@ -120,7 +120,7 @@ def test_preserves_real_preview_candidate_and_job(tmp_path,actual_preview,increm
     assert hashlib.sha256(source.read_bytes()).hexdigest()==old
 
 
-@pytest.mark.parametrize('old_version',['R010','R012'])
+@pytest.mark.parametrize('old_version',['R010','R012','R013'])
 def test_clone_upgrade_preserves_populated_rows(tmp_path,populated,increment,old_version):
     from tools.upgrade_recovery_runtime import upgrade, tables
     from tools.build_recovery_runtime import rows, schema
@@ -135,13 +135,17 @@ def test_clone_upgrade_preserves_populated_rows(tmp_path,populated,increment,old
             c.execute('DROP TABLE recovery_pipeline_steps');marker['recovery_migrations'].pop('R012')
         else:
             c.execute("INSERT INTO recovery_pipeline_steps VALUES('step',?,'NARRATION','{}',?,'t','LINKED','j')",(pid,'a'*64))
+        if old_version=='R013':
+            from tools.build_recovery_runtime import apply_r013, ROOT, digest
+            c.commit();apply_r013(c,ROOT);marker['recovery_migrations']['R013']=digest((ROOT/'sql/recovery/R013_large_visuals.sql').read_bytes())
+            c.execute("INSERT INTO recovery_visual_drafts VALUES(?,'{}',?,?,'t')",(pid,'c'*64,b'prior draft bytes'))
         marker['schema_sha256']=schema(c);names=tables(c);before=rows(c,names)
     (old/'runtime.json').write_text(json.dumps(marker))
     old_hash=hashlib.sha256((old/'runtime.sqlite').read_bytes()).hexdigest()
     with pytest.raises(ValueError,match='Stop the source'):upgrade(old,increment,new)
     report=upgrade(old,increment,new,source_stopped=True)
     assert report['upgrade']['from']==old_version and report['upgrade']['source_snapshot_preserved']
-    assert 'R013' in report['recovery_migrations'] and hashlib.sha256((old/'runtime.sqlite').read_bytes()).hexdigest()==old_hash
+    assert {'R013','R016'} <= set(report['recovery_migrations']) and hashlib.sha256((old/'runtime.sqlite').read_bytes()).hexdigest()==old_hash
     with sqlite3.connect(new/'runtime.sqlite') as c:
         assert rows(c,names)==before and schema(c)==report['schema_sha256']
         assert c.execute("SELECT sql FROM sqlite_master WHERE name='recovery_visual_assets'").fetchone()[0].find('8388608')>0

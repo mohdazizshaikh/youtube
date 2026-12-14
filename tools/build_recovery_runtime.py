@@ -85,7 +85,7 @@ def build(source, increment, output, *, reference_r012=False):
                 shutil.copyfile(increment/p, output/p)
         shutil.copyfile(increment/'recovery_030/sql/030_localized_private_upload.sql', output/'sql/030_reconstructed.sql')
         (output/'sql/recovery').mkdir()
-        for name in ('R006_fresh_narration.sql','R007_visual_draft.sql','R008_production_jobs.sql','R009_stock_discovery.sql','R010_visual_revisions.sql','R012_pipeline.sql','R013_large_visuals.sql'):
+        for name in ('R006_fresh_narration.sql','R007_visual_draft.sql','R008_production_jobs.sql','R009_stock_discovery.sql','R010_visual_revisions.sql','R012_pipeline.sql','R013_large_visuals.sql','R016_render_versions.sql'):
             shutil.copyfile(ROOT/'sql/recovery'/name, output/'sql/recovery'/name)
         shutil.copyfile(__file__, output/'tools/build_recovery_runtime.py')
         shutil.copyfile(ROOT/'requirements.txt', output/'requirements.txt')
@@ -145,12 +145,14 @@ def apply_staged(root, *, reference_r012=False):
         c.executescript(pipeline_sql);c.commit()
         if not reference_r012:
             apply_r013(c,root)
+            c.executescript((root/'sql/recovery/R016_render_versions.sql').read_text(encoding='utf8'))
         check(c)
         if before != rows(c, tables):
             raise ValueError('Original table content changed; refusing recovery')
         receipt = {'schema':'VIRALOS_RECOVERY_RUNTIME_R003','increment_manifest_sha256':INCREMENT_PIN,'schema_sha256':schema(c),'migrations':applied,'recovery_migrations':{'R006':digest(recovery_sql.encode()),'R007':digest(visual_sql.encode()),'R008':digest(job_sql.encode()),'R009':digest(stock_sql.encode()),'R010':digest(revision_sql.encode()),'R012':digest(pipeline_sql.encode())},'baseline_tables':len(tables),'baseline_rows':sum(x[0] for x in before.values()),'baseline_rows_preserved':True,'original_030_recovered':False,'original_015_029_recovered':False,'publication_authorized':False}
     if not reference_r012:
         receipt['recovery_migrations']['R013']=digest((root/'sql/recovery/R013_large_visuals.sql').read_bytes())
+        receipt['recovery_migrations']['R016']=digest((root/'sql/recovery/R016_render_versions.sql').read_bytes())
     (root/'runtime.json').write_text(json.dumps(receipt, indent=2)+'\n', encoding='utf8')
     return receipt
 

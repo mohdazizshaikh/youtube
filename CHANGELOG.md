@@ -1,3 +1,7 @@
+# 2026-12-15 — R016 non-destructive multi-version rendering
+
+- Add exact-current-version approvals, immutable previous render history and historical downloads. Preserve original bytes and rollback on failure; add R016 staged schema and R013-schema clone upgrade. See docs/RECOVERY_INTEGRATION_R016.md.
+
 # 2026-12-15 — R015 Full HD motion composition
 
 - Add profile-bound still zoom and bounded alpha-overlay freeze dissolves; retain exact narration frame allocation and prior profiles. No publication authority. See docs/RECOVERY_INTEGRATION_R015.md.

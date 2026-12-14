@@ -1,3 +1,7 @@
+## Recovery checkpoint R016 — 15 December 2026
+
+[R016 tracker](RECOVERY_INTEGRATION_R016.md): non-destructive profile rerender, immutable historical MP4, version-pinned approvals and clone upgrade. 77 focused cases pass; R015 previously published at 0285c882. Full integration and production acceptance remain open.
+
 ## Recovery checkpoint R015 — 15 December 2026
 
 [R015 tracker](RECOVERY_INTEGRATION_R015.md): Motion profile, actual still zoom and freeze-frame scene dissolves. R013/R014 remote synchronization completed at c16b945a. Existing schema retained; professional voices, full integration and acceptance remain open.

@@ -26,8 +26,8 @@ def validate():
     r = json.loads(MARKER.read_text(encoding='utf8'))
     if r.get('schema') != 'VIRALOS_RECOVERY_RUNTIME_R003' or r.get('increment_manifest_sha256') != INCREMENT_PIN or r.get('publication_authorized') is not False:
         raise RuntimeError('Invalid recovery marker')
-    if not {'R006','R007','R008','R009','R010','R012','R013'} <= set(r.get('recovery_migrations', {})):
-        raise RuntimeError('R013 staged schema required; build or clone-upgrade an isolated runtime')
+    if not {'R006','R007','R008','R009','R010','R012','R013','R016'} <= set(r.get('recovery_migrations', {})):
+        raise RuntimeError('R016 staged schema required; build or clone-upgrade an isolated runtime')
     with closing(sqlite3.connect(DB)) as c:
         c.execute('PRAGMA foreign_keys=ON'); check(c)
         if schema(c) != r['schema_sha256']:
@@ -72,7 +72,7 @@ def create_app():
     @app.get('/api/recovery/runtime')
     def status(response: Response):
         response.headers['Cache-Control']='no-store'
-        return {'mode':'ISOLATED_OFFLINE_RECOVERY','stock_network_enabled':os.getenv('VIRALOS_R010_ENABLE_PEXELS')=='1','publication_authorized':False,'route_count':len(ALLOWED),'fresh_research_route_count':5,'fresh_scene_route_count':2,'fresh_narration_route_count':3,'fresh_visual_route_count':6,'production_job_route_count':3,'stock_route_count':5,'migration_count':len(validate()['migrations'])}
+        return {'mode':'ISOLATED_OFFLINE_RECOVERY','stock_network_enabled':os.getenv('VIRALOS_R010_ENABLE_PEXELS')=='1','publication_authorized':False,'route_count':len(ALLOWED),'fresh_research_route_count':5,'fresh_scene_route_count':2,'fresh_narration_route_count':3,'fresh_visual_route_count':8,'production_job_route_count':3,'stock_route_count':5,'migration_count':len(validate()['migrations'])}
     class FeedPreview(BaseModel):
         feed_xml: str = Field(min_length=1,max_length=262144)
         feed_url: str = Field(min_length=8,max_length=2000)

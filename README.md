@@ -1,3 +1,7 @@
+# ViralOS — R016 non-destructive multi-version rendering
+
+Review current draft receipt and input snapshot, choose a different profile, and queue a new render version. Old MP4 remains current until successful atomic replacement; historical downloads are preserved. Clone-upgrade R010/R012/R013 staged databases; see [R016 tracker](docs/RECOVERY_INTEGRATION_R016.md).
+
 # ViralOS — R015 Full HD motion composition
 
 Choose the fourth reviewed profile for centered still-image zoom and narration-preserving freeze-frame dissolves. Existing R013 schema and legacy approval hashes retained. See [R015 tracker](docs/RECOVERY_INTEGRATION_R015.md).

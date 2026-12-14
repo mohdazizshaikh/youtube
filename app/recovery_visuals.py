@@ -23,6 +23,7 @@ Profile = Literal['PREVIEW', 'FULL_HD', 'FULL_HD_CINEMATIC', 'FULL_HD_MOTION']
 
 class Render(r.Command):
     render_profile: Profile = 'PREVIEW'
+    expected_draft_sha256: str | None = Field(default=None,pattern=r'^[0-9a-f]{64}$')
 
 
 def profile_settings(fmt, profile):
@@ -123,7 +124,7 @@ def state(c,pid):
             draft=json.loads(saved['receipt_json'])
             if r.sha(saved['receipt_json'])!=saved['receipt_sha256'] or draft['snapshot_sha256']!=pin or draft['project_id']!=pid or draft['mp4_sha256']!=n.sha(saved['mp4']) or draft['publication_authorized'] is not False:raise ValueError('binding')
         except (ValueError,KeyError,TypeError):r.fail('Draft integrity or source binding changed')
-    view={'project_id':pid,'format':fmt,'snapshot_sha256':pin,'scenes':timing,'assets':[a[1] for a in assets],'missing_scene_ids':[i for i in ids if i not in {a[1]['scene_id'] for a in assets}],'draft':draft,'publication_authorized':False}
+    view={'project_id':pid,'format':fmt,'snapshot_sha256':pin,'scenes':timing,'assets':[a[1] for a in assets],'missing_scene_ids':[i for i in ids if i not in {a[1]['scene_id'] for a in assets}],'draft':draft,'draft_receipt_sha256':saved['receipt_sha256'] if saved else None,'publication_authorized':False}
     return view,narr,ndoc,assets,saved
 
 
@@ -204,21 +205,53 @@ def compose(narr,ndoc,assets,fmt,profile='PREVIEW'):
         return out.read_bytes(),{'width':width,'height':height,'fps':FPS,'frames':end,'duration_seconds':float(info['format']['duration']),'video_codec':video['codec_name'],'audio_codec':audio['codec_name'],'full_decode_passed':True,'render_profile':profile,'visual_fit':'CROP' if profile in ('FULL_HD_CINEMATIC','FULL_HD_MOTION') else 'CONTAIN','in_shot_fades':profile=='FULL_HD_CINEMATIC',**({'motion_stills':motion_stills,'freeze_dissolves':dissolves} if profile=='FULL_HD_MOTION' else {})}
 
 
+def render_ready(view,b):
+    if view['snapshot_sha256']!=b.expected_snapshot_sha256 or view['missing_scene_ids']:
+        r.fail('Complete current scene assignments required')
+    if view['draft_receipt_sha256']!=getattr(b,'expected_draft_sha256',None):
+        r.fail('Current draft version changed; review exact version')
+
+
+def history_receipt(row,pid):
+    try:
+        doc=json.loads(row['receipt_json'])
+        if (r.sha(row['receipt_json'])!=row['receipt_sha256'] or doc['project_id']!=pid or doc['mp4_sha256']!=n.sha(row['mp4']) or doc['publication_authorized'] is not False):raise ValueError('binding')
+        return doc
+    except (ValueError,KeyError,TypeError):r.fail('Render version integrity changed')
+
+
+def archived(c,pid,sha=None):
+    if sha is not None:
+        row=db.one(c,'SELECT * FROM recovery_render_versions WHERE project_id=? AND receipt_sha256=?',(pid,sha))
+        if not row:r.fail('Archived render not found',404)
+        history_receipt(row,pid);return row
+    return [{'receipt_sha256':row['receipt_sha256'],'receipt':history_receipt(row,pid),'created_at':row['created_at'],'historical':True} for row in db.many(c,'SELECT * FROM recovery_render_versions WHERE project_id=? ORDER BY rowid DESC',(pid,))]
+
+
+def capacity(c,pid,view):
+    if view['draft'] and c.execute('SELECT count(*) FROM recovery_render_versions WHERE project_id=?',(pid,)).fetchone()[0]>=6:
+        r.fail('Archived render capacity reached')
+
+
 def render(pid,b,*,job_binding=None):
     approved(b)
     if not SLOT.acquire(blocking=False):r.fail('Local composition capacity busy')
     try:
         with db.read() as c:
             c.execute('BEGIN');v,narr,ndoc,assets,_=state(c,pid)
-            if v['snapshot_sha256']!=b.expected_snapshot_sha256 or v['missing_scene_ids'] or v['draft']:r.fail('Complete current scene assignments required')
+            render_ready(v,b);capacity(c,pid,v)
             fmt=v['format']
         try:raw,media=compose(narr,ndoc,assets,fmt,getattr(b,'render_profile','PREVIEW'))
         except (ValueError,OSError,KeyError,TypeError,StopIteration,subprocess.SubprocessError,Image.DecompressionBombError):r.fail('Local visual draft composition failed; no output committed')
         doc={'project_id':pid,'snapshot_sha256':v['snapshot_sha256'],'mp4_sha256':n.sha(raw),'media':media,'reviewer':b.reviewer,'note':b.note,'owner_visual_review_required':True,'publication_authorized':False}
+        if v['draft']:doc['supersedes_receipt_sha256']=v['draft_receipt_sha256']
         if job_binding:doc.update(job_binding)
         with db.transaction() as c:
-            current=state(c,pid)[0]
-            if current['snapshot_sha256']!=v['snapshot_sha256'] or current['draft']:r.fail('Visual input changed or draft already saved')
+            current,_,_,_,prior=state(c,pid)
+            render_ready(current,b);capacity(c,pid,current)
+            if prior:
+                c.execute('INSERT INTO recovery_render_versions VALUES(?,?,?,?,?)',(pid,prior['receipt_sha256'],prior['receipt_json'],prior['mp4'],prior['created_at']))
+                c.execute('DELETE FROM recovery_visual_drafts WHERE project_id=?',(pid,))
             text=r.canon(doc);c.execute('INSERT INTO recovery_visual_drafts VALUES(?,?,?,?,?)',(pid,text,r.sha(text),raw,local_jobs.now()))
         return doc
     finally:SLOT.release()
@@ -251,10 +284,26 @@ def register(app):
     def draft(project_id:str,body:Render,response:Response):
         from .recovery_production_jobs import worker_lock
         response.headers['Cache-Control']='no-store'
-        with worker_lock():return render(project_id,body)
+        with worker_lock():
+            with db.read() as c:
+                if db.one(c,"SELECT job_id FROM recovery_production_jobs WHERE project_id=? AND kind='RENDER' AND status IN ('QUEUED','RUNNING')",(project_id,)) or db.one(c,"SELECT step_id FROM recovery_pipeline_steps WHERE project_id=? AND kind='RENDER' AND status='PENDING'",(project_id,)):r.fail('Approved render already pending')
+            return render(project_id,body)
     @app.get(root+'/draft.mp4')
     def download(project_id:str):
         with db.read() as c:
             c.execute('BEGIN');v,_,_,_,row=state(c,project_id)
             if not row:r.fail('Draft not found',404)
             return Response(row['mp4'],media_type='video/mp4',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="draft.mp4"'})
+
+    @app.get(root+'/versions')
+    def versions(project_id:str,response:Response):
+        response.headers['Cache-Control']='no-store'
+        with db.read() as c:
+            c.execute('BEGIN')
+            if not db.one(c,'SELECT project_id FROM content_projects WHERE project_id=?',(project_id,)):r.fail('Project not found',404)
+            return {'versions':archived(c,project_id),'publication_authorized':False}
+    @app.get(root+'/versions/{receipt_sha256}/draft.mp4')
+    def version_download(project_id:str,receipt_sha256:str):
+        with db.read() as c:
+            c.execute('BEGIN');row=archived(c,project_id,receipt_sha256)
+            return Response(row['mp4'],media_type='video/mp4',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="historical-draft.mp4"'})

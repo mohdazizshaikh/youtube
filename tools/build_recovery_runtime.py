@@ -75,6 +75,7 @@ def build(source, increment, output, *, reference_r012=False):
         shutil.copyfile(ROOT/'app/static/recovery_narration_versions.js', output/'app/static/recovery_narration_versions.js')
         shutil.copyfile(ROOT/'app/static/recovery_restore_controls.js', output/'app/static/recovery_restore_controls.js')
         shutil.copyfile(ROOT/'app/static/recovery_batch_controls.js', output/'app/static/recovery_batch_controls.js')
+        shutil.copyfile(ROOT/'app/static/recovery_caption_controls.js', output/'app/static/recovery_caption_controls.js')
         for f in (ROOT/'sql').glob('*.sql'):
             shutil.copyfile(f, output/'sql'/f.name)
         for name in sorted(manifest):

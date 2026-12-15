@@ -1,3 +1,7 @@
+## Recovery checkpoint R025 — 16 December 2026 (IST)
+
+[R025 tracker](RECOVERY_INTEGRATION_R025.md): measured scene timeline, playback, editable scene-bounded caption cues and explicit revision adoption implemented in source; 26 isolated core tests pass. R024 baseline 7639c7fa. Real staged API/browser acceptance, caption render embedding, correction-aware carry-forward and genuine alignment remain open. No broad package accepted.
+
 ## Recovery checkpoint R024 — 16 December 2026 (IST)
 
 [R024 tracker](RECOVERY_INTEGRATION_R024.md): batch archive recovery, optional atomic corrected-render queue and exact-current draft playback implemented in source; 25 new isolated core tests pass. R023 baseline fb157871. Actual staged route/browser/media decode/render acceptance, professional speech and full integration remain open. No broad package accepted.

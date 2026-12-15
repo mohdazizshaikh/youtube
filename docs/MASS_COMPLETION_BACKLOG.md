@@ -1,3 +1,7 @@
+## Recovery checkpoint R025 — 16 December 2026 (IST)
+
+[R025 evidence](RECOVERY_INTEGRATION_R025.md): measured audio–visual timeline, caption editing and revision propagation advance MC-36/37/38/54 at source level. All 55 historical package IDs/classifications retained. P0 authentic staged integration and subtitle persistence across correction/render acceptance; P1 professional voice inference, genuine word alignment, bilingual dubbing and editable localized graphics. No broad package closed.
+
 ## Recovery checkpoint R024 — 16 December 2026 (IST)
 
 [R024 evidence](RECOVERY_INTEGRATION_R024.md): batch reviewed visual reassignment and explicit corrected-render queue/preview advance MC-06/07/36/37/38/54 at source level. All 55 historical package IDs and classifications retained. P0 authentic recovery bridge and actual staged correction-to-render acceptance; P1 interactive caption timeline, professional local voice inference, genuine alignment and bilingual dubbing. No broad package closed.

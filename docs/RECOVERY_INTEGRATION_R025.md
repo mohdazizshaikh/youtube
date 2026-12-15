@@ -1,0 +1,15 @@
+# R025 — Measured audio–visual timeline and editable caption studio (16 December 2026 IST)
+
+Development candidate based on 7639c7faa364ea3af4604b64d36835d0fac400b3.
+
+## Delivered
+- GET /api/recovery/projects/{project_id}/timeline returns exact active narration receipt, measured PCM-derived scene boundaries, one existing SRT cue per scene, missing visual assignments and current draft receipt. Validates saved SRT digest, order, text and measured timing.
+- Workbench proportional scene navigation, seek buttons, audio or current video playback, scene status and millisecond cue text/start/end fields. Unsaved caption preview uses textContent during playback. Existing R024 pinned MP4 endpoint reused; new exact-receipt WAV endpoint supports single byte ranges, and exact-receipt escaped WebVTT is served as a subtitle track for the saved cues.
+- POST /timeline/captions requires current narration pin and explicit owner/caption review, reviewer and reason. Enforces one nonempty cue per measured scene, 900 characters per cue, integer positive duration within scene, bounded output size and unchanged canonical scene timing. Audio bytes and voice/timing metadata preserved. Uses R021 existing worker lock and archive/switch transaction; previous audio/captions/visual assignments/draft archived, queued work and pending checkpoints cancelled, running jobs block revision. Existing historical restore and batch visual reassignment support recovery. No new schema or automatic publication.
+- Saved SRT remains downloadable via existing narration endpoint. This is a sidecar subtitle workflow, not embedded/burned MP4 captions, freeform scene trimming or word-level acoustic alignment. Later R020 spoken correction currently rebuilds canonical script captions; automatic retention/retiming of editorial caption edits across speech correction is still pending. Caption-only revision conservatively invalidates visual approvals as the existing visual receipt binds the entire narration receipt. Existing six-version capacity remains.
+
+## Verification
+26 new isolated Python core cases passed: roundtrip, multilingual edit preserving audio metadata, WebVTT escaping, 16 invalid cue/scene cases, five malformed or corrupt SRT cases, and two owner/no-change cases. New Python route compiles and JavaScript syntax passes. Exact checked file hashes are in evidence. Direct Git clone DNS failed; no original Increment 093 archive or complete local runtime available. Full prior regression, real route import/execution, database adoption through actual staged schema, native text-track rendering and browser playback remain unverified. No owner data modified or publication authorized.
+
+## Next
+Preserve and retime edited captions across subsequent scene speech corrections, add exact caption-bearing delivery package or muxed subtitle track, then genuine alignment, bilingual dubbing and localized graphics. Full authentic recovery integration and end-to-end acceptance remain P0. All 55 historical packages preserved, no broad package closed. Stable main unchanged.

@@ -1,0 +1,71 @@
+"""R025 local measured timeline and reviewed caption revision routes."""
+from fastapi import Request, Response
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from . import db, local_jobs, recovery_research as r, recovery_narration as n
+from . import recovery_visuals as visuals, recovery_caption_timeline as timeline
+from . import recovery_narration_versions as versions, recovery_visual_batch as batch
+from .recovery_narration_version_routes import require_schema
+from .recovery_production_jobs import worker_lock
+
+
+class Cue(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    scene_id: str = Field(min_length=1,max_length=100)
+    start_ms: StrictInt = Field(ge=0,le=300000)
+    end_ms: StrictInt = Field(ge=1,le=300000)
+    text: str = Field(min_length=1,max_length=900)
+
+
+class Edit(r.Command):
+    cues: list[Cue] = Field(min_length=1,max_length=100)
+    captions_confirmed: StrictBool
+
+
+def current(c,pid,pin):
+    row,doc=n.saved(c,pid,n.source(c,pid))
+    if not row or row['receipt_sha256']!=pin:r.fail('Narration version changed; reload',404)
+    return row,doc
+
+
+def register(app):
+    root='/api/recovery/projects/{project_id}/timeline'
+    @app.get(root)
+    def inspect(project_id:str,response:Response):
+        response.headers['Cache-Control']='no-store'
+        with db.read() as c:
+            c.execute('BEGIN');view,row,doc,_,_=visuals.state(c,project_id)
+            try:bounds=timeline.scene_bounds(doc);cues=timeline.read_srt(doc,row['captions'])
+            except (ValueError,KeyError,TypeError):r.fail('Unsupported or damaged caption timeline')
+            return {'receipt_sha256':row['receipt_sha256'],'duration_ms':doc['duration_ms'],'scenes':bounds,'cues':cues,'missing_scene_ids':view['missing_scene_ids'],'draft_receipt_sha256':view['draft_receipt_sha256'],'publication_authorized':False}
+
+    @app.post(root+'/captions')
+    def edit(project_id:str,body:Edit,response:Response):
+        response.headers['Cache-Control']='no-store'
+        if not body.owner_confirmed or not body.captions_confirmed:r.fail('Explicit owner caption review required')
+        with worker_lock(),db.transaction() as c:
+            require_schema(c);_,old,doc,assets,draft=visuals.state(c,project_id)
+            if old['receipt_sha256']!=body.expected_snapshot_sha256:r.fail('Narration version changed; reload')
+            try:
+                new,srt=timeline.revision(doc,old['receipt_sha256'],old['captions'],[cue.model_dump() for cue in body.cues],body.reviewer,body.note,body.captions_confirmed)
+                return versions.switch(c,project_id,old,assets,draft,new,old['wav'],srt,local_jobs.now())
+            except (ValueError,KeyError,TypeError) as exc:r.fail(str(exc) if isinstance(exc,ValueError) else 'Invalid caption revision')
+
+    @app.get(root+'/{pin}/captions.vtt')
+    def vtt(project_id:str,pin:str):
+        with db.read() as c:
+            c.execute('BEGIN');row,doc=current(c,project_id,pin)
+            try:raw=timeline.encode(doc,timeline.read_srt(doc,row['captions']),vtt=True)
+            except (ValueError,KeyError,TypeError):r.fail('Invalid saved captions')
+        return Response(raw,media_type='text/vtt',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+
+    @app.get(root+'/{pin}/narration.wav')
+    def audio(project_id:str,pin:str,request:Request):
+        with db.read() as c:
+            c.execute('BEGIN');row,_=current(c,project_id,pin);media=row['wav']
+        headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'}
+        size=len(media)
+        try:bounds=batch.byte_range(request.headers.get('range'),size)
+        except ValueError:return Response(status_code=416,headers={**headers,'Content-Range':f'bytes */{size}'})
+        if bounds is None:return Response(media,media_type='audio/wav',headers=headers)
+        start,end=bounds
+        return Response(media[start:end+1],status_code=206,media_type='audio/wav',headers={**headers,'Content-Range':f'bytes {start}-{end}/{size}'})

@@ -1,3 +1,7 @@
+# ViralOS — R025 measured timeline and editable caption studio (development candidate)
+
+Inspect exact current narration/video, seek measured scenes, edit scene-bounded caption text and timing and save reviewed revisions with unchanged audio and preserved history. Captions remain separate SRT/WebVTT, not burned into MP4. See [R025 tracker](docs/RECOVERY_INTEGRATION_R025.md).
+
 # ViralOS — R024 batch visual recovery and corrected draft preview (development candidate)
 
 Recover multiple archived visuals with fresh individual rights reviews, optionally queue an explicitly approved local render in the same transaction, and play the current private draft using its exact receipt. See [R024 tracker](docs/RECOVERY_INTEGRATION_R024.md).

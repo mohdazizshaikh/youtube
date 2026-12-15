@@ -1,3 +1,7 @@
+# 2026-12-16 — R025 measured audio–visual timeline and editable captions
+
+- Add measured scene navigation, pinned audio/video playback, editable caption text and timing, SRT/WebVTT conversion, and explicit caption revision adoption through the existing archive/switch transaction. 26 isolated core tests passed; route compilation and JS syntax passed. No word alignment, embedded captions or full staged acceptance claimed.
+
 # 2026-12-16 — R024 batch visual recovery and corrected draft preview
 
 - Add atomic batch visual reassignment, optional fresh-approved render job creation, per-scene rights/attribution controls and receipt-pinned inline MP4 playback with single byte ranges. 25 new isolated tests passed; new route compilation and JavaScript syntax passed. No schema change or publication authority. Full staged integration remains unverified.

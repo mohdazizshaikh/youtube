@@ -1,3 +1,7 @@
+## Recovery checkpoint R032 — 16 December 2026 (IST)
+
+[R032 evidence](RECOVERY_INTEGRATION_R032.md): integrated bilingual MP4 with selectable audio and subtitle streams advances MC-36/37/38/54 at source level. All 55 historical IDs/classifications retained. P0 authentic source recovery and professional local speech acceptance; P1 dubbed audio mixing, localized graphics, quality control and editorial review. No broad package closed.
+
 ## Recovery checkpoint R031 — 16 December 2026 (IST)
 
 [R031 evidence](RECOVERY_INTEGRATION_R031.md): reviewed scene audio assembly, alternate-language sidecars and selectable audio derivative advance MC-36/37/38/54 at source level. All 55 historical IDs/classifications retained. P0 authentic recovery integration and real professional speech model acceptance; P1 multi-language subtitle tracks, localized graphics, dub mixing and editorial QC. No broad package closed.

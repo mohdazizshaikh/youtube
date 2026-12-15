@@ -1,3 +1,7 @@
+## Recovery checkpoint R032 — 16 December 2026 (IST)
+
+[R032 tracker](RECOVERY_INTEGRATION_R032.md): combined dual-audio and dual-subtitle export implemented; 117 focused tests pass including actual FFmpeg mux. R031 baseline 60fa1711. Full staged runtime, actual model inference and browser acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R031 — 16 December 2026 (IST)
 
 [R031 tracker](RECOVERY_INTEGRATION_R031.md): full-project alternate-language assembly and optional dual-audio export implemented; 110 focused tests pass including real FFmpeg derivative. R030 baseline ce2a715d verified remotely. Actual model inference, authentic staged runtime and browser acceptance remain open. No broad package accepted.

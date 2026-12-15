@@ -1,3 +1,7 @@
+# ViralOS — R032 bilingual audio and subtitle delivery (development candidate)
+
+Optional integrated MP4 export adds two selectable subtitle tracks to the verified dual-audio derivative, preserving all audio and video packets. See [R032 tracker](docs/RECOVERY_INTEGRATION_R032.md).
+
 # ViralOS — R031 full-project alternate-language delivery (development candidate)
 
 Assemble reviewed R030 scene ZIPs into exact-duration alternate WAV, SRT/WebVTT and optional selectable dual-audio MP4. Original media remain unchanged. See [R031 tracker](docs/RECOVERY_INTEGRATION_R031.md).

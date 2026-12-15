@@ -1,3 +1,7 @@
+# 2026-12-16 — R032 bilingual selectable subtitle tracks
+
+- Add verified bilingual mov_text tracks to dual-audio MP4 export, round-trip both subtitle streams, compare all video/audio packet hashes and timestamps, and retain original/alternate SRT/WebVTT in the delivery ZIP. 117 focused tests passed (7 new + 110 prior). Full staged/browser acceptance pending.
+
 # 2026-12-16 — R031 full-project dub delivery
 
 - Add complete scene ZIP validation, exact PCM assembly, alternate-language sidecars and optional dual-audio FFmpeg derivative with original packet verification. 110 focused tests passed (12 new + 98 prior). Integrate private export API and timeline controls. Full staged/browser acceptance remains pending.

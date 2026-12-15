@@ -38,6 +38,7 @@ class DubScene(r.Command):
 
 
 class DubProject(r.Command):
+    embed_bilingual_subtitles: StrictBool = False
     target_locale: str = Field(min_length=5,max_length=5)
     scene_archives: list[str] = Field(min_length=1,max_length=100)
     voice_rights_confirmed: StrictBool
@@ -143,6 +144,8 @@ def register(app):
         from .recovery_scene_audio import scene_clip
         if not body.owner_confirmed or not body.voice_rights_confirmed or not body.listening_confirmed:
             r.fail('Fresh owner, voice rights and complete listening review required')
+        if body.embed_bilingual_subtitles and not body.draft_receipt_sha256:
+            r.fail('Bilingual embedded subtitles require a current draft')
         if sum(map(len,body.scene_archives))>4*((dub.MAX_BATCH+2)//3)+400 or any(len(x)>4*((dub.MAX_ARCHIVE+2)//3) for x in body.scene_archives):
             r.fail('Dub archive size limit')
         with worker_lock():
@@ -159,6 +162,13 @@ def register(app):
                 if body.draft_receipt_sha256:
                     files['dual-audio.mp4']=dub.mux(mp4,files['dub.wav'],doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
                     manifest['draft_receipt_sha256']=body.draft_receipt_sha256
+                    if body.embed_bilingual_subtitles:
+                        from . import recovery_multilingual_mux as multi
+                        files['multilingual.mp4']=multi.mux(files.pop('dual-audio.mp4'),row['captions'],files['dub.srt'],doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                        files['original.srt']=row['captions']
+                        files['original.vtt']=timeline.encode(doc,timeline.read_srt(doc,row['captions']),vtt=True)
+                        manifest['embedded_tracks']={'audio':[doc['voice']['locale'],body.target_locale],'subtitles':[doc['voice']['locale'],body.target_locale],'default_audio':'original','default_subtitles':'original'}
+
                 with db.read() as c:
                     c.execute('BEGIN');current(c,project_id,body.expected_snapshot_sha256)
                     if body.draft_receipt_sha256 and visuals.state(c,project_id)[0]['draft_receipt_sha256']!=body.draft_receipt_sha256:

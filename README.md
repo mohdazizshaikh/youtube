@@ -1,3 +1,7 @@
+# ViralOS — R021 persistent reviewed narration correction (development candidate)
+
+New isolated runtime API stages and downloads exact corrections, then adopts reviewed candidates atomically with media history and stale-job cancellation. Existing R016 databases require a future verified upgrade. See [R021 tracker](docs/RECOVERY_INTEGRATION_R021.md).
+
 # ViralOS — R020 single-scene narration correction candidate
 
 Regenerate one scene's spoken text with the same local voice, preserve other PCM samples and rebuild original caption timing. Download a private candidate ZIP; active media stays unchanged. See [R020 tracker](docs/RECOVERY_INTEGRATION_R020.md).

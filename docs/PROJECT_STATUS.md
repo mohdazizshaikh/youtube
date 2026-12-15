@@ -1,3 +1,7 @@
+## Recovery checkpoint R021 — 15 December 2026
+
+[R021 tracker](RECOVERY_INTEGRATION_R021.md): persistent correction candidates and atomic adoption API with old media preserved; 20 isolated cases passed (8 new and 12 prior regression). R020 baseline 19dffbb7. Fresh staged schema integrated; existing database upgrade, Workbench adoption/restore controls, full runtime/browser and acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R020 — 15 December 2026
 
 [R020 tracker](RECOVERY_INTEGRATION_R020.md): private single-scene correction candidate with unchanged surrounding PCM and retimed original captions; 12 isolated core tests passed. R019 baseline 2264d284. Active narration adoption and dependent-render invalidation remain open; no broad package accepted.

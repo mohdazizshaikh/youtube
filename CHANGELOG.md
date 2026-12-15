@@ -1,3 +1,7 @@
+# 2026-12-15 — R021 persistent narration correction
+
+- Add immutable candidate/narration/invalidated-asset storage, explicit correction adoption API, historical audio/caption downloads, transactional dependent draft invalidation and queued job/checkpoint cancellation. 20 isolated cases passed (8 new and 12 R020 regression). Fresh staged builder integration only; clone upgrade, Workbench controls, full runtime and browser validation pending.
+
 # 2026-12-15 — R020 private single-scene narration correction
 
 - Add exact-base-pinned local scene resynthesis, lossless unaffected PCM preservation, caption retiming, and private candidate ZIP in the Workbench. 12 isolated core tests passed; active adoption/version history and full staged integration remain pending. No schema change or publication authority.

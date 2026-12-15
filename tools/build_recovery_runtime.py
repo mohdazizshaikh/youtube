@@ -85,7 +85,7 @@ def build(source, increment, output, *, reference_r012=False):
                 shutil.copyfile(increment/p, output/p)
         shutil.copyfile(increment/'recovery_030/sql/030_localized_private_upload.sql', output/'sql/030_reconstructed.sql')
         (output/'sql/recovery').mkdir()
-        for name in ('R006_fresh_narration.sql','R007_visual_draft.sql','R008_production_jobs.sql','R009_stock_discovery.sql','R010_visual_revisions.sql','R012_pipeline.sql','R013_large_visuals.sql','R016_render_versions.sql'):
+        for name in ('R006_fresh_narration.sql','R007_visual_draft.sql','R008_production_jobs.sql','R009_stock_discovery.sql','R010_visual_revisions.sql','R012_pipeline.sql','R013_large_visuals.sql','R016_render_versions.sql','R021_narration_versions.sql'):
             shutil.copyfile(ROOT/'sql/recovery'/name, output/'sql/recovery'/name)
         shutil.copyfile(__file__, output/'tools/build_recovery_runtime.py')
         shutil.copyfile(ROOT/'requirements.txt', output/'requirements.txt')
@@ -146,6 +146,7 @@ def apply_staged(root, *, reference_r012=False):
         if not reference_r012:
             apply_r013(c,root)
             c.executescript((root/'sql/recovery/R016_render_versions.sql').read_text(encoding='utf8'))
+            c.executescript((root/'sql/recovery/R021_narration_versions.sql').read_text(encoding='utf8'))
         check(c)
         if before != rows(c, tables):
             raise ValueError('Original table content changed; refusing recovery')
@@ -153,6 +154,7 @@ def apply_staged(root, *, reference_r012=False):
     if not reference_r012:
         receipt['recovery_migrations']['R013']=digest((root/'sql/recovery/R013_large_visuals.sql').read_bytes())
         receipt['recovery_migrations']['R016']=digest((root/'sql/recovery/R016_render_versions.sql').read_bytes())
+        receipt['recovery_migrations']['R021']=digest((root/'sql/recovery/R021_narration_versions.sql').read_bytes())
     (root/'runtime.json').write_text(json.dumps(receipt, indent=2)+'\n', encoding='utf8')
     return receipt
 

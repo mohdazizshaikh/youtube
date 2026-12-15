@@ -56,6 +56,8 @@ def create_app():
     recovery_research.register(app)
     recovery_scenes.register(app)
     recovery_projects.register(app)
+    from . import recovery_narration_version_routes
+    recovery_narration_version_routes.register(app)
     recovery_narration.register(app)
     recovery_visuals.register(app)
     recovery_production_jobs.register(app)

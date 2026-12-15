@@ -1,3 +1,7 @@
+## Recovery checkpoint R024 — 16 December 2026 (IST)
+
+[R024 tracker](RECOVERY_INTEGRATION_R024.md): batch archive recovery, optional atomic corrected-render queue and exact-current draft playback implemented in source; 25 new isolated core tests pass. R023 baseline fb157871. Actual staged route/browser/media decode/render acceptance, professional speech and full integration remain open. No broad package accepted.
+
 ## Recovery checkpoint R023 — 15 December 2026
 
 [R023 tracker](RECOVERY_INTEGRATION_R023.md): historical narration restore and reviewed archived visual recovery wired to Workbench/API; 42 isolated cases passed and JS syntax checked. R022 baseline 2b8f1998. New render still requires fresh approval. Actual staged route/browser/render acceptance remains open; no broad package accepted.

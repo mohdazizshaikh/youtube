@@ -1,3 +1,7 @@
+# 2026-12-16 — R024 batch visual recovery and corrected draft preview
+
+- Add atomic batch visual reassignment, optional fresh-approved render job creation, per-scene rights/attribution controls and receipt-pinned inline MP4 playback with single byte ranges. 25 new isolated tests passed; new route compilation and JavaScript syntax passed. No schema change or publication authority. Full staged integration remains unverified.
+
 # 2026-12-15 — R023 historical narration and archived visual recovery
 
 - Add reviewed historical restoration, shared atomic archive/switch, archived visual downloads and fresh-rights reassignment, and Workbench controls. 42 isolated core cases passed (12 new + 30 regression); new JavaScript syntax passed. No schema change or automatic render authorization.

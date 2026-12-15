@@ -1,3 +1,7 @@
+# ViralOS — R024 batch visual recovery and corrected draft preview (development candidate)
+
+Recover multiple archived visuals with fresh individual rights reviews, optionally queue an explicitly approved local render in the same transaction, and play the current private draft using its exact receipt. See [R024 tracker](docs/RECOVERY_INTEGRATION_R024.md).
+
 # ViralOS — R023 reviewed historical narration and visual recovery (development candidate)
 
 Restore exact historical narration as a new active revision; archive current media and reassign reviewed historical visuals with new rights confirmation. Existing render queue requires fresh approval. See [R023 tracker](docs/RECOVERY_INTEGRATION_R023.md).

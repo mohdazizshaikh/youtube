@@ -58,6 +58,8 @@ def create_app():
     recovery_projects.register(app)
     from . import recovery_narration_version_routes
     recovery_narration_version_routes.register(app)
+    from . import recovery_visual_batch_routes
+    recovery_visual_batch_routes.register(app)
     recovery_narration.register(app)
     recovery_visuals.register(app)
     recovery_production_jobs.register(app)
@@ -77,6 +79,9 @@ def create_app():
     @app.get('/recovery-restore-controls.js')
     def restoration_javascript():
         return FileResponse(ROOT/'app/static/recovery_restore_controls.js',media_type='application/javascript',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+    @app.get('/recovery-batch-controls.js')
+    def batch_javascript():
+        return FileResponse(ROOT/'app/static/recovery_batch_controls.js',media_type='application/javascript',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
     @app.get('/api/recovery/runtime')
     def status(response: Response):
         response.headers['Cache-Control']='no-store'

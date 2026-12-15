@@ -1,0 +1,16 @@
+# R024 — Batch visual recovery and corrected draft preview (16 December 2026 IST)
+
+Development candidate based on fb157871397ed4b3cd087c4eec04b3a332c02047.
+
+## Delivered
+- POST /api/recovery/projects/{project_id}/visuals/recover-batch accepts 1–8 explicitly reviewed archived visuals (32 MiB aggregate, existing per-asset bounds). One per currently missing scene, exact prior narration and asset receipt pins, independent fresh attribution/rights confirmation, current visual snapshot, owner reviewer and reason. Decode selected media using the existing bounded local media validator before the write. Recheck archive and current state inside transaction.
+- Reassign all selected assets atomically, with fresh current-narration receipt and archive provenance. Duplicate, stale, already assigned, unconfirmed or invalid selections fail closed. Existing queued/running jobs or pending checkpoints block batch recovery. Do not mutate original archives. Optional render profile requires separate explicit confirmation and all missing scenes covered; queue a normal local RENDER job bound to the post-recovery snapshot in the same transaction. Failure rolls back all writes including queued job. Worker dispatch remains explicit or uses existing owner-started polling. This shortcut omits optional music/mastering; standard render controls retain those features.
+- GET /api/recovery/projects/{project_id}/visuals/preview/{pin}/draft.mp4 validates the exact current draft via existing state checks, returns private inline video and handles a single HTTP byte range (206 or 416). No automatic publication or full-watch attestation.
+- Workbench per-scene archive choices, download, editable attribution, rights basis and individual rights confirmation; separate profile approval, batch submit and current draft playback. Project changes clear selection and media; generation checks ignore stale asynchronous responses. New JavaScript copied by isolated builder and served same-origin.
+- No new migration, owner data mutation during development, or external provider calls.
+
+## Verification
+25 new focused tests passed in local Python 3.13.5 on actual new batch module, in-memory simplified SQLite tables, fixture archive/refresh/enqueue adapters and synthetic media. Two successful transactions (with/without queued render), eleven rejection/rollback tests and twelve single-range parsing tests. New API module compiles and new JS passes Node syntax. Exact hashes recorded in docs/evidence/RECOVERY_R024/REPORT.md. This is not full staged API/FFmpeg/browser verification; no prior suite rerun in this increment.
+
+## Remaining
+Direct Git clone failed DNS and authentic Increment 093 archive is absent locally; real staged clone, media decode, worker dispatch, render and browser playback remain unverified. Preserve all historical requirements and classifications. No broad package closure. P0 authentic integration and correction-to-render acceptance; P1 editable subtitle timeline, actual professional voice inference, genuine word alignment, scene dubbing and integrated editorial review. Engineering defaults: batches of eight/32 MiB, same-scene archives, no silent rights reuse, unmastered shortcut and explicit rendering approval. Stable main unchanged.

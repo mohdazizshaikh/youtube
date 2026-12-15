@@ -1,3 +1,7 @@
+## Recovery checkpoint R024 — 16 December 2026 (IST)
+
+[R024 evidence](RECOVERY_INTEGRATION_R024.md): batch reviewed visual reassignment and explicit corrected-render queue/preview advance MC-06/07/36/37/38/54 at source level. All 55 historical package IDs and classifications retained. P0 authentic recovery bridge and actual staged correction-to-render acceptance; P1 interactive caption timeline, professional local voice inference, genuine alignment and bilingual dubbing. No broad package closed.
+
 ## Recovery checkpoint R018 — 15 December 2026
 
 [R018 evidence](RECOVERY_INTEGRATION_R018.md): bounded voice configuration and pronunciation implemented; retain all 55 historical IDs/classifications. P0 recovered integration and cross-stage continuation; P1 actual professional voice inference, scene dubbing, word alignment, editable audio/graphics, true moving-shot transitions and final QC. No broad package closed.

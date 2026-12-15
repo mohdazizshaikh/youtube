@@ -1,3 +1,7 @@
+# 2026-12-16 — R028 multi-cue subtitle studio
+
+- Support 1–20 ordered non-overlapping cues per measured scene, 500 total, scene-aware SRT parsing, split/merge controls and correction-aware retiming with rounding collision handling. 65 focused tests passed (14 new, 51 prior), including real multi-cue FFmpeg mux. JavaScript syntax passed; full staged UI/API acceptance pending.
+
 # 2026-12-16 — R027 selectable MP4 subtitles
 
 - Add local FFmpeg mov_text export, explicit subtitle language tag, exact packet-content/timing checks and decoded cue round-trip validation. Private receipt-pinned download with output SHA-256 header. 51 isolated tests passed (6 new, including real media mux, and 45 prior caption regressions). Full staged API/browser acceptance pending.

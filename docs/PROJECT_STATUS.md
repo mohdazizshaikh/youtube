@@ -1,3 +1,7 @@
+## Recovery checkpoint R028 — 16 December 2026 (IST)
+
+[R028 tracker](RECOVERY_INTEGRATION_R028.md): multi-cue subtitle editor, split/merge controls, scene-aware retiming and existing delivery integration; 65 isolated tests pass including real mux. R027 baseline bda26e19. Browser interactions and actual staged API remain unverified; genuine word alignment, professional speech and dubbing remain open. No broad package accepted.
+
 ## Recovery checkpoint R027 — 16 December 2026 (IST)
 
 [R027 tracker](RECOVERY_INTEGRATION_R027.md): selectable subtitle MP4 derivative export and language controls integrated in source; 51 isolated cases pass, including two real FFmpeg mux cases. R026 baseline 3b16fe4c. Full staged API/browser and owner acceptance remain open; no broad package accepted.

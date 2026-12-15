@@ -18,12 +18,21 @@ def retime(old, old_srt, new):
     if [x['scene_id'] for x in before] != [x['scene_id'] for x in after]:
         raise ValueError('Caption scene identity changed')
     cues = []
-    for cue, a, b in zip(previous, before, after):
+    old_bounds = {x['scene_id']: x for x in before}
+    new_bounds = {x['scene_id']: x for x in after}
+    prior_end = 0
+    for cue in previous:
+        a, b = old_bounds[cue['scene_id']], new_bounds[cue['scene_id']]
         old_len = a['end_ms'] - a['start_ms']
         new_len = b['end_ms'] - b['start_ms']
         start = b['start_ms'] + (cue['start_ms'] - a['start_ms']) * new_len // old_len
         end = b['start_ms'] + ((cue['end_ms'] - a['start_ms']) * new_len + old_len - 1) // old_len
+        # Resolve rounding overlap without dropping text; reject collapsed cues.
+        start = max(start, prior_end)
+        if start >= end:
+            raise ValueError('Corrected scene too short for existing caption cues')
         cues.append({**cue, 'start_ms': start, 'end_ms': end})
+        prior_end = end
     return t.encode(new, cues)
 
 

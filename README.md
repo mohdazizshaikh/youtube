@@ -1,3 +1,7 @@
+# ViralOS — R028 multi-cue subtitle studio (development candidate)
+
+Edit, split and merge multiple scene-bounded captions, preview unsaved cues, preserve text across speech correction, and deliver SRT/WebVTT or selectable MP4 subtitles. See [R028 tracker](docs/RECOVERY_INTEGRATION_R028.md).
+
 # ViralOS — R027 selectable embedded subtitle export (development candidate)
 
 Export a private MP4 derivative with a Hindi or English language-tagged selectable subtitle track, verifying copied audio/video packets and round-trip caption cues. Original draft and sidecar delivery remain intact. See [R027 tracker](docs/RECOVERY_INTEGRATION_R027.md).

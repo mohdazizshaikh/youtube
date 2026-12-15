@@ -18,7 +18,7 @@ class Cue(BaseModel):
 
 
 class Edit(r.Command):
-    cues: list[Cue] = Field(min_length=1,max_length=100)
+    cues: list[Cue] = Field(min_length=1,max_length=timeline.MAX_CUES)
     captions_confirmed: StrictBool
 
 

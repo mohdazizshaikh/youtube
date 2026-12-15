@@ -49,16 +49,26 @@ def scene_bounds(doc):
     return result
 
 
+MAX_CUES = 500
+MAX_PER_SCENE = 20
+
+
 def validate(doc,cues):
     bounds=scene_bounds(doc)
-    if not isinstance(cues,list) or len(cues)!=len(bounds):
-        raise ValueError('One caption cue per measured scene is required')
-    for cue,scene in zip(cues,bounds):
+    by_id={s['scene_id']:s for s in bounds}
+    if not isinstance(cues,list) or not len(bounds)<=len(cues)<=MAX_CUES:
+        raise ValueError('Invalid caption cue count')
+    counts={sid:0 for sid in by_id}; prior_end=0
+    for cue in cues:
         a,b,text=cue['start_ms'],cue['end_ms'],cue['text']
-        if cue['scene_id']!=scene['scene_id'] or type(a) is not int or type(b) is not int or not scene['start_ms']<=a<b<=scene['end_ms']:
-            raise ValueError('Caption must remain within its measured scene')
+        scene=by_id.get(cue['scene_id'])
+        if scene is None or type(a) is not int or type(b) is not int or not scene['start_ms']<=a<b<=scene['end_ms'] or a<prior_end:
+            raise ValueError('Caption must remain within its measured scene without overlap')
+        counts[cue['scene_id']]+=1; prior_end=b
         if not isinstance(text,str) or not 1<=len(text)<=900 or text!=text.strip() or any(unicodedata.category(ch).startswith('C') and ch not in ('\n','\u200c','\u200d') for ch in text) or any(not line.strip() for line in text.split('\n')) or '-->' in text:
             raise ValueError('Invalid caption text')
+    if any(not 1<=count<=MAX_PER_SCENE for count in counts.values()):
+        raise ValueError('Each scene needs 1–20 cues')
     return bounds
 
 
@@ -67,13 +77,15 @@ def read_srt(doc,raw):
         raise ValueError('Caption integrity changed')
     try:
         blocks=raw.decode('utf8').replace('\r\n','\n').strip('\n').split('\n\n')
-        bounds=scene_bounds(doc); cues=[]
-        if len(blocks)!=len(bounds):raise ValueError('Unsupported cue count')
-        for i,(block,scene) in enumerate(zip(blocks,bounds)):
+        bounds=scene_bounds(doc); cues=[]; scene_index=0
+        if not len(bounds)<=len(blocks)<=MAX_CUES:raise ValueError('Unsupported cue count')
+        for i,block in enumerate(blocks):
             lines=block.split('\n')
             if len(lines)<3 or lines[0]!=str(i+1):raise ValueError('Invalid cue order')
-            start,end=lines[1].split(' --> ')
-            cues.append(dict(scene_id=scene['scene_id'],start_ms=parse_stamp(start),end_ms=parse_stamp(end),text='\n'.join(lines[2:])))
+            start,end=map(parse_stamp,lines[1].split(' --> '))
+            while scene_index<len(bounds) and start>=bounds[scene_index]['end_ms']:scene_index+=1
+            if scene_index==len(bounds):raise ValueError('Cue outside scenes')
+            cues.append(dict(scene_id=bounds[scene_index]['scene_id'],start_ms=start,end_ms=end,text='\n'.join(lines[2:])))
         validate(doc,cues)
         return cues
     except (UnicodeError,KeyError,TypeError) as exc:

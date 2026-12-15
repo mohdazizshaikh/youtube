@@ -1,38 +1,42 @@
-/* R025 measured scene timeline, draft caption editing and pinned playback. */
+/* R028: multi-cue scene editor with explicit split and merge. */
 (() => {
   const el=id=>document.getElementById(id);
   const root=()=>'/api/recovery/projects/'+encodeURIComponent(el('project').value);
   const audio=el('timeline-audio'),video=el('timeline-video');
-  let epoch=0,data=null,rows=[];
-  function active(){return el('timeline-mode').value==='video'?video:audio;}
+  let epoch=0,data=null,groups=[];
+  const active=()=>el('timeline-mode').value==='video'?video:audio;
   function stop(player){player.pause();player.removeAttribute('src');player.replaceChildren();player.load();}
   function disarm(){el('timeline-confirm').checked=false;el('confirm-owner').checked=false;}
-  function reset(){epoch++;data=null;rows=[];el('timeline-embedded').hidden=true;el('timeline-embedded').removeAttribute('href');el('timeline-delivery').hidden=true;el('timeline-delivery').removeAttribute('href');stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;el('timeline-bars').replaceChildren();el('timeline-cues').replaceChildren();el('timeline-live').textContent='';el('timeline-result').textContent='';el('timeline-confirm').checked=false;}
-  function cue(row){return {scene_id:row.scene.scene_id,start_ms:row.start.valueAsNumber,end_ms:row.end.valueAsNumber,text:row.text.value};}
-  function tick(){if(!data)return;const ms=Math.floor(active().currentTime*1000);const current=rows.find(row=>row.scene.start_ms<=ms&&ms<row.scene.end_ms);for(const row of rows)row.bar.setAttribute('aria-current',row===current?'true':'false');const c=current?cue(current):null;el('timeline-live').textContent=c&&c.start_ms<=ms&&ms<c.end_ms?c.text:'';el('timeline-clock').textContent=(ms/1000).toFixed(2)+' / '+(data.duration_ms/1000).toFixed(2)+' s';}
+  function reset(){epoch++;data=null;groups=[];for(const id of ['timeline-embedded','timeline-delivery']){el(id).hidden=true;el(id).removeAttribute('href');}stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;for(const id of ['timeline-bars','timeline-cues','timeline-live','timeline-clock','timeline-result'])el(id).replaceChildren();el('timeline-confirm').checked=false;}
+  const cue=row=>({scene_id:row.scene.scene_id,start_ms:row.start.valueAsNumber,end_ms:row.end.valueAsNumber,text:row.text.value});
+  const allCues=()=>groups.flatMap(group=>group.rows.map(cue));
+  function tick(){if(!data)return;const ms=Math.floor(active().currentTime*1000);const group=groups.find(g=>g.scene.start_ms<=ms&&ms<g.scene.end_ms);for(const g of groups)g.bar.setAttribute('aria-current',g===group?'true':'false');const current=group?.rows.map(cue).find(c=>c.start_ms<=ms&&ms<c.end_ms);el('timeline-live').textContent=current?.text||'';el('timeline-clock').textContent=(ms/1000).toFixed(2)+' / '+(data.duration_ms/1000).toFixed(2)+' s';}
   function input(parent,name,value,min,max){const l=document.createElement('label'),n=document.createElement('input');n.type='number';n.min=String(min);n.max=String(max);n.step='1';n.value=String(value);l.append(document.createTextNode(name+' '),n);parent.append(l);return n;}
+  function button(parent,label,click){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=click;parent.append(b);return b;}
   function change(){disarm();tick();}
-  function sceneRow(scene,c,i){
-    const bar=document.createElement('button');bar.type='button';bar.textContent=String(i+1);bar.style.flexBasis=((scene.end_ms-scene.start_ms)/data.duration_ms*100)+'%';bar.title='Scene '+(i+1)+' — '+(scene.end_ms-scene.start_ms)+' ms';bar.setAttribute('aria-label','Seek to '+bar.title);bar.onclick=()=>{active().currentTime=scene.start_ms/1000;tick();};el('timeline-bars').append(bar);
-    const field=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Scene '+(i+1)+' | '+scene.start_ms+'–'+scene.end_ms+' ms | '+(data.missing_scene_ids.includes(scene.scene_id)?'Visual missing':'Visual assigned');field.append(legend);
-    const start=input(field,'Caption start (ms)',c.start_ms,scene.start_ms,scene.end_ms-1),end=input(field,'Caption end (ms)',c.end_ms,scene.start_ms+1,scene.end_ms);
-    const label=document.createElement('label'),text=document.createElement('textarea');text.rows=2;text.maxLength=900;text.value=c.text;label.append(document.createTextNode('Caption text '),text);field.append(label);el('timeline-cues').append(field);
-    for(const node of [start,end,text])node.addEventListener('input',change);rows.push({scene,start,end,text,bar});
+  function valid(c,s){return Number.isInteger(c.start_ms)&&Number.isInteger(c.end_ms)&&c.start_ms>=s.start_ms&&c.end_ms<=s.end_ms&&c.start_ms<c.end_ms&&c.text.trim()===c.text&&!!c.text&&Array.from(c.text).length<=900;}
+  function fail(message){el('timeline-result').textContent=message;}
+  function renderGroup(group,cues){const s=group.scene;group.container.replaceChildren();group.rows=[];
+    for(const [i,c] of cues.entries()){
+      const field=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Cue '+(i+1);field.append(legend);
+      const start=input(field,'Start (ms)',c.start_ms,s.start_ms,s.end_ms-1),end=input(field,'End (ms)',c.end_ms,s.start_ms+1,s.end_ms);
+      const l=document.createElement('label'),text=document.createElement('textarea');text.rows=2;text.maxLength=900;text.value=c.text;l.append(document.createTextNode('Caption text '),text);field.append(l);
+      const row={scene:s,start,end,text};group.rows.push(row);for(const node of [start,end,text])node.addEventListener('input',change);
+      button(field,'Split at text cursor',()=>{const values=group.rows.map(cue),v=values[i],at=text.selectionStart;const left=v.text.slice(0,at).trim(),right=v.text.slice(at).trim();if(!valid(v,s)||!left||!right||!(/\s/u.test(v.text[at-1]||'')||/\s/u.test(v.text[at]||''))||v.end_ms-v.start_ms<2||values.length>=20||allCues().length>=500){fail('Place the cursor between words; split requires two nonempty parts, at least 2 ms and available cue capacity.');return;}const play=Math.floor(active().currentTime*1000),mid=play>v.start_ms&&play<v.end_ms?play:Math.floor((v.start_ms+v.end_ms)/2);values.splice(i,1,{...v,end_ms:mid,text:left},{...v,start_ms:mid,text:right});renderGroup(group,values);change();});
+      const merge=button(field,'Merge with next cue',()=>{const values=group.rows.map(cue),a=values[i],b=values[i+1];if(!b||!valid(a,s)||!valid(b,s)||a.end_ms>b.start_ms){fail('Fix cue timing before merging.');return;}const joined={...a,end_ms:b.end_ms,text:a.text+' '+b.text};if(!valid(joined,s)){fail('Merged caption exceeds text limit.');return;}values.splice(i,2,joined);renderGroup(group,values);change();});merge.disabled=i===cues.length-1;group.container.append(field);
+    }
   }
-  async function load(){reset();const ticket=epoch,path=root(),result=await api(path+'/timeline');if(ticket!==epoch||path!==root())return;data=result;const pin=encodeURIComponent(data.receipt_sha256);audio.src=path+'/timeline/'+pin+'/narration.wav';if(data.draft_receipt_sha256){video.src=path+'/visuals/preview/'+encodeURIComponent(data.draft_receipt_sha256)+'/draft.mp4';const track=document.createElement('track');track.kind='subtitles';track.label='Saved captions';track.src=path+'/timeline/'+pin+'/captions.vtt';video.append(track);el('timeline-mode').options[1].disabled=false;const link=el('timeline-delivery');link.href=path+'/timeline/delivery/'+pin+'/'+encodeURIComponent(data.draft_receipt_sha256);link.hidden=false;updateEmbedded();}for(const [i,scene] of data.scenes.entries())sceneRow(scene,data.cues[i],i);tick();}
+  function sceneRow(scene,i){const bar=button(el('timeline-bars'),String(i+1),()=>{active().currentTime=scene.start_ms/1000;tick();});bar.style.flexBasis=((scene.end_ms-scene.start_ms)/data.duration_ms*100)+'%';bar.title='Scene '+(i+1)+' — '+(scene.end_ms-scene.start_ms)+' ms';bar.setAttribute('aria-label','Seek to '+bar.title);const field=document.createElement('fieldset'),legend=document.createElement('legend'),container=document.createElement('div');legend.textContent='Scene '+(i+1)+' | '+scene.start_ms+'–'+scene.end_ms+' ms | '+(data.missing_scene_ids.includes(scene.scene_id)?'Visual missing':'Visual assigned');field.append(legend,container);el('timeline-cues').append(field);const group={scene,bar,container,rows:[]};groups.push(group);renderGroup(group,data.cues.filter(c=>c.scene_id===scene.scene_id));}
   function updateEmbedded(){const link=el('timeline-embedded');if(!data?.draft_receipt_sha256){link.hidden=true;link.removeAttribute('href');return;}link.href=root()+'/timeline/embedded/'+encodeURIComponent(data.receipt_sha256)+'/'+encodeURIComponent(data.draft_receipt_sha256)+'/'+encodeURIComponent(el('timeline-caption-language').value);link.hidden=false;}
-  el('timeline-caption-language').addEventListener('change',updateEmbedded);
-  el('project').addEventListener('change',reset);
+  async function load(){reset();const ticket=epoch,path=root(),result=await api(path+'/timeline');if(ticket!==epoch||path!==root())return;data=result;const pin=encodeURIComponent(data.receipt_sha256);audio.src=path+'/timeline/'+pin+'/narration.wav';if(data.draft_receipt_sha256){video.src=path+'/visuals/preview/'+encodeURIComponent(data.draft_receipt_sha256)+'/draft.mp4';const track=document.createElement('track');track.kind='subtitles';track.label='Saved captions';track.src=path+'/timeline/'+pin+'/captions.vtt';video.append(track);el('timeline-mode').options[1].disabled=false;const link=el('timeline-delivery');link.href=path+'/timeline/delivery/'+pin+'/'+encodeURIComponent(data.draft_receipt_sha256);link.hidden=false;updateEmbedded();}data.scenes.forEach(sceneRow);tick();}
+  el('timeline-caption-language').addEventListener('change',updateEmbedded);el('project').addEventListener('change',reset);
   el('timeline-mode').onchange=()=>{const next=active(),prior=next===audio?video:audio,t=prior.currentTime;prior.pause();audio.hidden=next!==audio;video.hidden=next!==video;if(Number.isFinite(t))next.currentTime=t;tick();};
   for(const player of [audio,video]){player.addEventListener('timeupdate',tick);player.addEventListener('seeked',tick);player.addEventListener('play',()=>{(player===audio?video:audio).pause();});}
   el('timeline-load').onclick=()=>run(el('timeline-load'),load);
   el('timeline-save').onclick=()=>run(el('timeline-save'),async()=>{
-    if(!data||!rows.length)throw Error('Load the current timeline first');
-    if(!el('timeline-confirm').checked||!el('confirm-owner').checked)throw Error('Confirm reviewed caption changes and owner approval');
-    const cues=rows.map(cue);for(const [i,c] of cues.entries()){const s=rows[i].scene;if(!Number.isInteger(c.start_ms)||!Number.isInteger(c.end_ms)||c.start_ms<s.start_ms||c.end_ms>s.end_ms||c.start_ms>=c.end_ms||!c.text.trim())throw Error('Invalid caption bounds or text in scene '+(i+1));}
-    const path=root(),ticket=epoch,body={expected_snapshot_sha256:data.receipt_sha256,cues,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true,captions_confirmed:true};disarm();
-    const result=await api(path+'/timeline/captions',body);if(ticket!==epoch||path!==root())return;
-    el('project').dispatchEvent(new Event('change'));el('timeline-result').textContent=JSON.stringify(result,null,2)+'\nCaption revision saved. Reload timeline; review/reassign visuals and approve a new render if needed.';
-  });
-  reset();
+    if(!data||!groups.length)throw Error('Load current timeline first');if(!el('timeline-confirm').checked||!el('confirm-owner').checked)throw Error('Confirm reviewed captions and owner approval');
+    let previous=0;for(const group of groups){if(!group.rows.length||group.rows.length>20)throw Error('Each scene needs 1–20 cues');for(const row of group.rows){const c=cue(row);if(!valid(c,group.scene)||c.start_ms<previous)throw Error('Fix invalid or overlapping cues');previous=c.end_ms;}}
+    const cues=allCues();if(cues.length>500)throw Error('Maximum 500 cues');const path=root(),ticket=epoch,body={expected_snapshot_sha256:data.receipt_sha256,cues,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true,captions_confirmed:true};disarm();
+    const result=await api(path+'/timeline/captions',body);if(ticket!==epoch||path!==root())return;el('project').dispatchEvent(new Event('change'));el('timeline-result').textContent=JSON.stringify(result,null,2)+'\nCaption revision saved. Reload timeline; review/reassign visuals and approve a new render if needed.';
+  });reset();
 })();

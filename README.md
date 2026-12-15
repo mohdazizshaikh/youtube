@@ -1,3 +1,7 @@
+# ViralOS — R027 selectable embedded subtitle export (development candidate)
+
+Export a private MP4 derivative with a Hindi or English language-tagged selectable subtitle track, verifying copied audio/video packets and round-trip caption cues. Original draft and sidecar delivery remain intact. See [R027 tracker](docs/RECOVERY_INTEGRATION_R027.md).
+
 # ViralOS — R026 correction-aware captions and private delivery (development candidate)
 
 Spoken-text correction preserves saved caption text and proportionally retimes cues inside measured scenes. Explicit caption review is required for new correction adoption. Download the exact current draft with SRT, WebVTT and integrity manifest from the timeline. See [R026 tracker](docs/RECOVERY_INTEGRATION_R026.md).

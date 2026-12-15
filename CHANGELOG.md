@@ -1,3 +1,7 @@
+# 2026-12-16 — R027 selectable MP4 subtitles
+
+- Add local FFmpeg mov_text export, explicit subtitle language tag, exact packet-content/timing checks and decoded cue round-trip validation. Private receipt-pinned download with output SHA-256 header. 51 isolated tests passed (6 new, including real media mux, and 45 prior caption regressions). Full staged API/browser acceptance pending.
+
 # 2026-12-16 — R026 correction-aware captions and private delivery
 
 - Preserve and retime saved caption cues in correction candidates; recompute on adoption, require explicit caption review, retain historical caption metadata, and package pinned draft MP4 with SRT/WebVTT and SHA-256 manifest. 45 isolated tests passed (19 new + 26 R025). Full staged integration pending; subtitles remain sidecars.

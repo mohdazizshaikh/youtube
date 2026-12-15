@@ -1,4 +1,5 @@
 """R025 local measured timeline and reviewed caption revision routes."""
+import subprocess
 from fastapi import Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from . import db, local_jobs, recovery_research as r, recovery_narration as n
@@ -46,6 +47,23 @@ def register(app):
             try:raw=package.delivery(project_id,view,row,doc,draft,narration_pin,draft_pin)
             except (ValueError,KeyError,TypeError):r.fail('Current draft or caption delivery integrity changed; reload timeline')
         return Response(raw,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-caption-delivery.zip"'})
+
+    @app.get(root+'/embedded/{narration_pin}/{draft_pin}/{language}')
+    def embedded(project_id:str,narration_pin:str,draft_pin:str,language:str):
+        from . import recovery_subtitle_mux as mux
+        if language not in mux.LANG:r.fail('Select Hindi or English subtitle language')
+        with worker_lock():
+            with db.read() as c:
+                c.execute('BEGIN');view,row,doc,_,draft=visuals.state(c,project_id)
+            try:
+                raw=mux.package(project_id,view,row,doc,draft,narration_pin,draft_pin,language,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+            except (ValueError,KeyError,TypeError,OSError,subprocess.SubprocessError):
+                r.fail('Embedded subtitle export failed verification; use sidecar delivery or reload')
+            with db.read() as c:
+                c.execute('BEGIN');fresh,active,_,_,_=visuals.state(c,project_id)
+                if active['receipt_sha256']!=narration_pin or fresh['draft_receipt_sha256']!=draft_pin:
+                    r.fail('Current media changed during export; reload timeline')
+        return Response(raw,media_type='video/mp4',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-captioned-draft.mp4"','X-Narration-Receipt-SHA256':narration_pin,'X-Draft-Receipt-SHA256':draft_pin,'X-Content-SHA256':timeline.sha(raw)})
 
     @app.post(root+'/captions')
     def edit(project_id:str,body:Edit,response:Response):

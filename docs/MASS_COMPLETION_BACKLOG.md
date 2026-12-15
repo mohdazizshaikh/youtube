@@ -1,3 +1,7 @@
+## Recovery checkpoint R027 — 16 December 2026 (IST)
+
+[R027 evidence](RECOVERY_INTEGRATION_R027.md): private caption-bearing MP4 export advances MC-36/37/38/54 at source level. All 55 historical IDs/classifications retained. P0 authentic staged integration and correction-to-delivery acceptance; P1 multiple caption cues per scene, genuine acoustic alignment, professional local voice inference, bilingual dubbing and localized graphics. No broad package closed.
+
 ## Recovery checkpoint R026 — 16 December 2026 (IST)
 
 [R026 evidence](RECOVERY_INTEGRATION_R026.md): preserve edited captions through correction candidates, review retiming on adoption, and export exact draft with sidecars; MC-36/37/38/54 advanced at source level. All 55 historical package IDs/classifications retained. P0 authentic staged integration and correction-to-delivery acceptance; P1 embedded subtitles, genuine word alignment, professional local voices, bilingual dubbing and localized graphics. No broad package closed.

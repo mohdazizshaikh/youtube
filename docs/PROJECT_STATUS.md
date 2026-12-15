@@ -1,3 +1,7 @@
+## Recovery checkpoint R027 — 16 December 2026 (IST)
+
+[R027 tracker](RECOVERY_INTEGRATION_R027.md): selectable subtitle MP4 derivative export and language controls integrated in source; 51 isolated cases pass, including two real FFmpeg mux cases. R026 baseline 3b16fe4c. Full staged API/browser and owner acceptance remain open; no broad package accepted.
+
 ## Recovery checkpoint R026 — 16 December 2026 (IST)
 
 [R026 tracker](RECOVERY_INTEGRATION_R026.md): correction-aware subtitle persistence, proportional retiming and exact private draft delivery implemented in source; 45 isolated caption tests pass (19 new + 26 R025). R025 baseline f55f385e. Full correction adoption/API/browser acceptance, embedded subtitles, genuine word alignment and professional voices remain open. No broad package accepted.

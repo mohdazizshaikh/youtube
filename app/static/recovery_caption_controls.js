@@ -26,7 +26,24 @@
       const merge=button(field,'Merge with next cue',()=>{const values=group.rows.map(cue),a=values[i],b=values[i+1];if(!b||!valid(a,s)||!valid(b,s)||a.end_ms>b.start_ms){fail('Fix cue timing before merging.');return;}const joined={...a,end_ms:b.end_ms,text:a.text+' '+b.text};if(!valid(joined,s)){fail('Merged caption exceeds text limit.');return;}values.splice(i,2,joined);renderGroup(group,values);change();});merge.disabled=i===cues.length-1;group.container.append(field);
     }
   }
-  function sceneRow(scene,i){const bar=button(el('timeline-bars'),String(i+1),()=>{active().currentTime=scene.start_ms/1000;tick();});bar.style.flexBasis=((scene.end_ms-scene.start_ms)/data.duration_ms*100)+'%';bar.title='Scene '+(i+1)+' — '+(scene.end_ms-scene.start_ms)+' ms';bar.setAttribute('aria-label','Seek to '+bar.title);const field=document.createElement('fieldset'),legend=document.createElement('legend'),container=document.createElement('div');legend.textContent='Scene '+(i+1)+' | '+scene.start_ms+'–'+scene.end_ms+' ms | '+(data.missing_scene_ids.includes(scene.scene_id)?'Visual missing':'Visual assigned');field.append(legend,container);el('timeline-cues').append(field);const group={scene,bar,container,rows:[]};groups.push(group);renderGroup(group,data.cues.filter(c=>c.scene_id===scene.scene_id));}
+  function wordTools(group,index,field){
+    const output=document.createElement('pre'),apply=button(field,'Use suggested cues (replace this scene draft)',()=>{});
+    apply.disabled=true;let proposal=null,sequence=0;
+    const analyze=button(field,'Analyze actual scene speech (local model)',()=>run(analyze,async()=>{
+      if(!data||!el('confirm-owner').checked)throw Error('Confirm owner review before local speech analysis');
+      const ticket=epoch,request=++sequence,path=root(),pin=data.receipt_sha256;
+      proposal=null;apply.disabled=true;output.textContent='';
+      const body={expected_snapshot_sha256:pin,scene_index:index,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true};
+      disarm();
+      const result=await api(path+'/timeline/word-timing',body);
+      if(ticket!==epoch||request!==sequence||path!==root()||data?.receipt_sha256!==pin)return;
+      if(result.narration_receipt_sha256!==pin||result.scene_id!==group.scene.scene_id)throw Error('Word suggestion binding changed');
+      proposal=result.cues;output.textContent=JSON.stringify(result,null,2);apply.disabled=false;
+    }));
+    apply.onclick=()=>{if(!proposal||!data)return;if(allCues().length-group.rows.length+proposal.length>500){fail('Maximum 500 cues');return;}renderGroup(group,proposal);proposal=null;apply.disabled=true;change();fail('Unsaved ASR suggestions loaded. Verify recognized text against original script and audio before saving.');};
+    field.append(output);
+  }
+  function sceneRow(scene,i){const bar=button(el('timeline-bars'),String(i+1),()=>{active().currentTime=scene.start_ms/1000;tick();});bar.style.flexBasis=((scene.end_ms-scene.start_ms)/data.duration_ms*100)+'%';bar.title='Scene '+(i+1)+' — '+(scene.end_ms-scene.start_ms)+' ms';bar.setAttribute('aria-label','Seek to '+bar.title);const field=document.createElement('fieldset'),legend=document.createElement('legend'),container=document.createElement('div');legend.textContent='Scene '+(i+1)+' | '+scene.start_ms+'–'+scene.end_ms+' ms | '+(data.missing_scene_ids.includes(scene.scene_id)?'Visual missing':'Visual assigned');field.append(legend,container);el('timeline-cues').append(field);const group={scene,bar,container,rows:[]};groups.push(group);renderGroup(group,data.cues.filter(c=>c.scene_id===scene.scene_id));wordTools(group,i,field);}
   function updateEmbedded(){const link=el('timeline-embedded');if(!data?.draft_receipt_sha256){link.hidden=true;link.removeAttribute('href');return;}link.href=root()+'/timeline/embedded/'+encodeURIComponent(data.receipt_sha256)+'/'+encodeURIComponent(data.draft_receipt_sha256)+'/'+encodeURIComponent(el('timeline-caption-language').value);link.hidden=false;}
   async function load(){reset();const ticket=epoch,path=root(),result=await api(path+'/timeline');if(ticket!==epoch||path!==root())return;data=result;const pin=encodeURIComponent(data.receipt_sha256);audio.src=path+'/timeline/'+pin+'/narration.wav';if(data.draft_receipt_sha256){video.src=path+'/visuals/preview/'+encodeURIComponent(data.draft_receipt_sha256)+'/draft.mp4';const track=document.createElement('track');track.kind='subtitles';track.label='Saved captions';track.src=path+'/timeline/'+pin+'/captions.vtt';video.append(track);el('timeline-mode').options[1].disabled=false;const link=el('timeline-delivery');link.href=path+'/timeline/delivery/'+pin+'/'+encodeURIComponent(data.draft_receipt_sha256);link.hidden=false;updateEmbedded();}data.scenes.forEach(sceneRow);tick();}
   el('timeline-caption-language').addEventListener('change',updateEmbedded);el('project').addEventListener('change',reset);

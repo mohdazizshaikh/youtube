@@ -1,3 +1,7 @@
+# 2026-12-16 — R029 local ASR word-time suggestions
+
+- Add optional offline-configured Faster-Whisper CPU adapter, model fingerprint, bounded scene inference, word timestamp validation, speech-based cue grouping and manual suggestion import into timeline. 80 focused Python cases pass (15 new, 65 prior). Model inference and staged UI/API acceptance remain unverified.
+
 # 2026-12-16 — R028 multi-cue subtitle studio
 
 - Support 1–20 ordered non-overlapping cues per measured scene, 500 total, scene-aware SRT parsing, split/merge controls and correction-aware retiming with rounding collision handling. 65 focused tests passed (14 new, 51 prior), including real multi-cue FFmpeg mux. JavaScript syntax passed; full staged UI/API acceptance pending.

@@ -1,3 +1,7 @@
+# ViralOS — R029 local speech word-time suggestions (development candidate)
+
+Optional administrator-configured local Faster-Whisper inference proposes word timestamps and scene caption groups for manual review. Model weights and dependency are not bundled; no forced alignment or professional TTS acceptance claimed. See [R029 tracker](docs/RECOVERY_INTEGRATION_R029.md).
+
 # ViralOS — R028 multi-cue subtitle studio (development candidate)
 
 Edit, split and merge multiple scene-bounded captions, preview unsaved cues, preserve text across speech correction, and deliver SRT/WebVTT or selectable MP4 subtitles. See [R028 tracker](docs/RECOVERY_INTEGRATION_R028.md).

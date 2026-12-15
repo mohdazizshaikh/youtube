@@ -1,3 +1,7 @@
+## Recovery checkpoint R029 — 16 December 2026 (IST)
+
+[R029 evidence](RECOVERY_INTEGRATION_R029.md): optional local speech timestamp and caption suggestion adapter advances MC-36/37/38/54 at source level only. All 55 historical IDs/classifications retained. P0 authentic staged integration, actual multilingual model inference and professional local TTS acceptance; P1 forced alignment, bilingual dubbing and localization. No broad package closed.
+
 ## Recovery checkpoint R028 — 16 December 2026 (IST)
 
 [R028 evidence](RECOVERY_INTEGRATION_R028.md): multi-cue editorial subtitle support advances MC-36/37/38/54 at source level. All 55 historical package IDs/classifications retained. P0 authentic staged integration and correction-to-delivery acceptance; P1 genuine acoustic alignment, professional local voice inference, bilingual dubbing, multiple language tracks and localized graphics. No broad package closed.

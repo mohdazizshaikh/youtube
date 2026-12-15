@@ -22,6 +22,10 @@ class Edit(r.Command):
     captions_confirmed: StrictBool
 
 
+class WordTiming(r.Command):
+    scene_index: StrictInt = Field(ge=0,le=99)
+
+
 def current(c,pid,pin):
     row,doc=n.saved(c,pid,n.source(c,pid))
     if not row or row['receipt_sha256']!=pin:r.fail('Narration version changed; reload',404)
@@ -64,6 +68,31 @@ def register(app):
                 if active['receipt_sha256']!=narration_pin or fresh['draft_receipt_sha256']!=draft_pin:
                     r.fail('Current media changed during export; reload timeline')
         return Response(raw,media_type='video/mp4',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-captioned-draft.mp4"','X-Narration-Receipt-SHA256':narration_pin,'X-Draft-Receipt-SHA256':draft_pin,'X-Content-SHA256':timeline.sha(raw)})
+
+    @app.post(root+'/word-timing')
+    def word_timing(project_id:str,body:WordTiming,response:Response):
+        from . import recovery_word_timing as words
+        from .recovery_scene_audio import scene_clip
+        import wave
+        response.headers['Cache-Control']='no-store'
+        if not body.owner_confirmed or not body.reviewer.strip() or len(body.note.strip())<5:
+            r.fail('Explicit owner review required for speech analysis')
+        with worker_lock():
+            with db.read() as c:
+                c.execute('BEGIN');row,doc=current(c,project_id,body.expected_snapshot_sha256)
+                try:
+                    bounds=timeline.scene_bounds(doc)
+                    if body.scene_index>=len(bounds):raise ValueError('Unknown scene')
+                    scene=bounds[body.scene_index]
+                    clip=scene_clip(row['wav'],doc,body.scene_index)
+                    locale=doc['voice']['locale']
+                except (ValueError,KeyError,TypeError):r.fail('Scene audio or timing unavailable')
+            try:result=words.infer(clip,scene,locale)
+            except (ValueError,KeyError,TypeError,AttributeError,OSError,OverflowError,EOFError,wave.Error,subprocess.SubprocessError):
+                r.fail('Local word timing unavailable or invalid; check administrator model configuration')
+            with db.read() as c:
+                c.execute('BEGIN');current(c,project_id,body.expected_snapshot_sha256)
+            return {**result,'scene_id':scene['scene_id'],'narration_receipt_sha256':body.expected_snapshot_sha256,'scene_wav_sha256':timeline.sha(clip)}
 
     @app.post(root+'/captions')
     def edit(project_id:str,body:Edit,response:Response):

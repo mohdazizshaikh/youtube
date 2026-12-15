@@ -1,3 +1,7 @@
+## Recovery checkpoint R029 — 16 December 2026 (IST)
+
+[R029 tracker](RECOVERY_INTEGRATION_R029.md): local ASR adapter and scene word-time suggestions integrated at source level; 80 isolated tests passed. R028 baseline 5d848cbb. Faster-Whisper and weights absent locally; actual acoustic inference, forced alignment, professional TTS and staged API/browser acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R028 — 16 December 2026 (IST)
 
 [R028 tracker](RECOVERY_INTEGRATION_R028.md): multi-cue subtitle editor, split/merge controls, scene-aware retiming and existing delivery integration; 65 isolated tests pass including real mux. R027 baseline bda26e19. Browser interactions and actual staged API remain unverified; genuine word alignment, professional speech and dubbing remain open. No broad package accepted.

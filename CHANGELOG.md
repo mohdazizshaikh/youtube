@@ -1,3 +1,7 @@
+# 2026-12-16 — R034 localized scene graphics
+
+- Add bounded scene title/lower-third rendering, local pinned font and complex shaping, copied audio and frame timing checks, private graphics package and timeline editor. 144 focused tests passed (12 new + 132 previous), including actual Hindi and English overlay pixel checks. Full staged/browser acceptance pending.
+
 # 2026-12-16 — R033 alternate-language audio mixer
 
 - Add optional PCM narration gain, licensed separate music bed, RMS-based ducking, bounded peak normalization and clipping protection; retain dry WAV and export mixed alternate track with provenance. 132 focused tests passed (15 new + 117 previous), including real mixed multilingual FFmpeg delivery. Full staged/browser acceptance pending.

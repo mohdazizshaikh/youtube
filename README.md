@@ -1,3 +1,7 @@
+# ViralOS — R034 localized scene graphics (development candidate)
+
+Render reviewed local-language titles and lower thirds onto a private derivative with original audio packet and video frame timing verification. See [R034 tracker](docs/RECOVERY_INTEGRATION_R034.md).
+
 # ViralOS — R033 optional alternate-language audio mixer (development candidate)
 
 Apply bounded voice/music gain, RMS-triggered ducking and sample-peak protection to the alternate track, keeping dry narration and original video/audio intact. See [R033 tracker](docs/RECOVERY_INTEGRATION_R033.md).

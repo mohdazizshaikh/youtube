@@ -48,6 +48,21 @@ class DubMix(BaseModel):
     music_attribution: str | None = Field(default=None,min_length=5,max_length=500)
 
 
+class Graphic(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    scene_id: str = Field(min_length=1,max_length=100)
+    start_ms: StrictInt = Field(ge=0,le=300000)
+    end_ms: StrictInt = Field(ge=1,le=300000)
+    text: str = Field(min_length=1,max_length=120)
+    style: str = Field(min_length=1,max_length=20)
+
+
+class Graphics(r.Command):
+    draft_receipt_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    overlays: list[Graphic] = Field(min_length=1,max_length=8)
+    graphics_confirmed: StrictBool
+
+
 class DubProject(r.Command):
     mix: DubMix | None = None
     embed_bilingual_subtitles: StrictBool = False
@@ -100,6 +115,28 @@ def register(app):
                 if active['receipt_sha256']!=narration_pin or fresh['draft_receipt_sha256']!=draft_pin:
                     r.fail('Current media changed during export; reload timeline')
         return Response(raw,media_type='video/mp4',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-captioned-draft.mp4"','X-Narration-Receipt-SHA256':narration_pin,'X-Draft-Receipt-SHA256':draft_pin,'X-Content-SHA256':timeline.sha(raw)})
+
+    @app.post(root+'/graphics')
+    def graphics(project_id:str,body:Graphics):
+        from . import recovery_graphics as graphics_engine, recovery_caption_delivery as package
+        if not body.owner_confirmed or not body.graphics_confirmed or not body.reviewer.strip() or len(body.note.strip())<5:
+            r.fail('Explicit owner and graphics review required')
+        with worker_lock():
+            try:
+                with db.read() as c:
+                    c.execute('BEGIN');view,row,doc,_,draft=visuals.state(c,project_id)
+                    package.delivery(project_id,view,row,doc,draft,body.expected_snapshot_sha256,body.draft_receipt_sha256)
+                raw,report=graphics_engine.render(draft['mp4'],doc,[item.model_dump() for item in body.overlays],graphics_engine.configured_font(),visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                with db.read() as c:
+                    c.execute('BEGIN');fresh,active,_,_,_=visuals.state(c,project_id)
+                    if active['receipt_sha256']!=body.expected_snapshot_sha256 or fresh['draft_receipt_sha256']!=body.draft_receipt_sha256:
+                        r.fail('Current media changed; reload timeline')
+                files={'graphics.mp4':raw,'captions.srt':row['captions'],'captions.vtt':timeline.encode(doc,timeline.read_srt(doc,row['captions']),vtt=True)}
+                report.update(project_id=project_id,narration_receipt_sha256=body.expected_snapshot_sha256,draft_receipt_sha256=body.draft_receipt_sha256,reviewer=body.reviewer,note=body.note,files_sha256={name:timeline.sha(value) for name,value in files.items()})
+                archive=package.zip_bytes({**files,'graphics.json':package.canonical(report)})
+            except (ValueError,KeyError,TypeError,AttributeError,OSError,ImportError,OverflowError,subprocess.SubprocessError):
+                r.fail('Graphic export failed; verify local font configuration, text fit and current draft')
+        return Response(archive,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-graphics.zip"'})
 
     @app.post(root+'/word-timing')
     def word_timing(project_id:str,body:WordTiming,response:Response):

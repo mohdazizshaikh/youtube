@@ -1,3 +1,7 @@
+## Recovery checkpoint R034 — 16 December 2026 (IST)
+
+[R034 tracker](RECOVERY_INTEGRATION_R034.md): scene-localized title/lower-third export, font integrity and private video render implemented; 144 focused tests pass including actual shaped text rendering. R033 baseline 344e6595. Full staged runtime, professional model inference, integration with dubbed tracks and browser acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R033 — 16 December 2026 (IST)
 
 [R033 tracker](RECOVERY_INTEGRATION_R033.md): alternate-language audio mixing, gain, ducking and sample-peak controls implemented; 132 focused tests pass including real mixed five-stream FFmpeg export. R032 baseline e868199a. Full staged runtime, genuine model inference, true-peak/LUFS mastering and browser acceptance remain open. No broad package accepted.

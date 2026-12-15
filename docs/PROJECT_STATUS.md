@@ -1,3 +1,7 @@
+## Recovery checkpoint R020 — 15 December 2026
+
+[R020 tracker](RECOVERY_INTEGRATION_R020.md): private single-scene correction candidate with unchanged surrounding PCM and retimed original captions; 12 isolated core tests passed. R019 baseline 2264d284. Active narration adoption and dependent-render invalidation remain open; no broad package accepted.
+
 ## Recovery checkpoint R019 — 15 December 2026
 
 [R019 tracker](RECOVERY_INTEGRATION_R019.md): saved scene narration audition added; 16 isolated extraction cases passed. R018 baseline 8c202239. Staged integration and full acceptance pending; all historical package classifications unchanged.

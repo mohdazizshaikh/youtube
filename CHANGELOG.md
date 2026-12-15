@@ -1,3 +1,7 @@
+# 2026-12-15 — R020 private single-scene narration correction
+
+- Add exact-base-pinned local scene resynthesis, lossless unaffected PCM preservation, caption retiming, and private candidate ZIP in the Workbench. 12 isolated core tests passed; active adoption/version history and full staged integration remain pending. No schema change or publication authority.
+
 # 2026-12-15 — R019 scene narration audition
 
 - Add read-only pinned scene WAV playback, measured-duration controls, and exact PCM integrity checks. 16 focused extraction tests passed; staged API/browser integration remains unverified. No schema change or publication authority.

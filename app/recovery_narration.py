@@ -12,7 +12,7 @@ import threading
 import time
 import wave
 from fastapi import Response
-from pydantic import StrictBool
+from pydantic import StrictBool, StrictInt, Field
 from . import db, recovery_research as r, recovery_scenes as scenes, local_jobs
 
 SLOT=threading.BoundedSemaphore(1)
@@ -20,6 +20,11 @@ SLOT=threading.BoundedSemaphore(1)
 
 class Generate(r.Command):
     voice_rights_confirmed: StrictBool
+
+
+class Correction(Generate):
+    scene_index: StrictInt = Field(ge=0, le=99)
+    corrected_spoken_text: str = Field(min_length=1, max_length=900)
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -143,8 +148,8 @@ def saved(c,pid,v):
 
 def inspect(pid):
     with db.read() as c:
-        c.execute('BEGIN');v=source(c,pid);_,doc=saved(c,pid,v)
-        if doc:return {'result':doc,'blockers':['ALREADY_GENERATED'],'publication_authorized':False}
+        c.execute('BEGIN');v=source(c,pid);row,doc=saved(c,pid,v)
+        if doc:return {'result':doc,'receipt_sha256':row['receipt_sha256'],'blockers':['ALREADY_GENERATED'],'publication_authorized':False}
         try:
             _,voice=config(v['locale']);plan=speech_plan(voice,v['scenes']) if 'voice_profile' in voice else None
         except (ValueError,OSError,TypeError) as exc:return {'result':None,'blockers':[str(exc) if isinstance(exc,ValueError) else 'LOCAL_VOICE_CONFIGURATION_INVALID'],'publication_authorized':False}
@@ -175,6 +180,34 @@ def generate(pid,b,*,job_binding=None):
     finally:SLOT.release()
 
 
+def correction_candidate(pid,b):
+    from . import recovery_narration_correction as correction
+    if not b.owner_confirmed or not b.voice_rights_confirmed or not b.reviewer.strip() or len(b.note.strip())<5:
+        r.fail('Explicit owner and local voice rights confirmation required')
+    if not SLOT.acquire(blocking=False):r.fail('Local narration capacity busy')
+    try:
+        with db.read() as c:
+            c.execute('BEGIN');v=source(c,pid);row,doc=saved(c,pid,v)
+            if not row or row['receipt_sha256']!=b.expected_snapshot_sha256:r.fail('Narration changed; inspect again')
+            if not 0<=b.scene_index<len(v['scenes']):r.fail('Unknown scene')
+        try:
+            text=correction.validate_spoken(b.corrected_spoken_text)
+            paths,voice=config(v['locale'])
+            if voice!=doc['voice']:raise ValueError('VOICE_CHANGED')
+            scene=v['scenes'][b.scene_index]
+            replacement={**scene,'spec_json':r.canon({**json.loads(scene['spec_json']),'text':text})}
+            # Exact reviewed correction, not a second pass through pronunciation rules.
+            wav,_,_,_=_synthesize(paths,voice,[replacement])
+            if config(v['locale'])!=(paths,voice):raise ValueError('VOICE_CHANGED')
+            result=correction.build(row['wav'],doc,row['receipt_sha256'],v['scenes'],b.scene_index,text,wav,b.reviewer,b.note)
+        except (ValueError,OSError,subprocess.SubprocessError,wave.Error,EOFError,TypeError,KeyError):r.fail('Correction failed; no active narration changed')
+        with db.read() as c:
+            c.execute('BEGIN');fresh=source(c,pid);current,_=saved(c,pid,fresh)
+            if not current or current['receipt_sha256']!=b.expected_snapshot_sha256:r.fail('Narration changed; discard candidate')
+        return result
+    finally:SLOT.release()
+
+
 def register(app):
     root='/api/recovery/projects/{project_id}/narration'
     @app.get(root)
@@ -185,6 +218,12 @@ def register(app):
         from .recovery_production_jobs import worker_lock
         response.headers['Cache-Control']='no-store'
         with worker_lock():return generate(project_id,body)
+    @app.post(root+'/correction-candidate')
+    def correct(project_id:str,body:Correction):
+        from .recovery_production_jobs import worker_lock
+        with worker_lock():raw=correction_candidate(project_id,body)
+        return Response(raw,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="narration-correction.zip"'})
+
     @app.get(root+'/scenes/{wav_sha256}/{index}/audio')
     def audition(project_id:str,wav_sha256:str,index:int):
         from .recovery_scene_audio import scene_clip

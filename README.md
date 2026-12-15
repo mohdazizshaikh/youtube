@@ -1,3 +1,7 @@
+# ViralOS — R020 single-scene narration correction candidate
+
+Regenerate one scene's spoken text with the same local voice, preserve other PCM samples and rebuild original caption timing. Download a private candidate ZIP; active media stays unchanged. See [R020 tracker](docs/RECOVERY_INTEGRATION_R020.md).
+
 # ViralOS — R019 scene narration audition (development candidate)
 
 Listen to exact saved narration scene clips in the recovery Workbench. PCM hashes and current narration pin are checked; playback does not confer editorial approval. See [R019 tracker](docs/RECOVERY_INTEGRATION_R019.md).

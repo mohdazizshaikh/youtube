@@ -1,3 +1,7 @@
+# ViralOS — R019 scene narration audition (development candidate)
+
+Listen to exact saved narration scene clips in the recovery Workbench. PCM hashes and current narration pin are checked; playback does not confer editorial approval. See [R019 tracker](docs/RECOVERY_INTEGRATION_R019.md).
+
 # ViralOS — R018 reviewed multilingual voice profiles
 
 Configure optional trusted per-locale JSON voice settings and pronunciation mappings. Inspect exact original/spoken scene text before approving narration; preserve original captions and measured scene timing. See [R018 tracker](docs/RECOVERY_INTEGRATION_R018.md).

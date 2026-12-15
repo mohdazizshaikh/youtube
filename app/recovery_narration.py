@@ -185,6 +185,17 @@ def register(app):
         from .recovery_production_jobs import worker_lock
         response.headers['Cache-Control']='no-store'
         with worker_lock():return generate(project_id,body)
+    @app.get(root+'/scenes/{wav_sha256}/{index}/audio')
+    def audition(project_id:str,wav_sha256:str,index:int):
+        from .recovery_scene_audio import scene_clip
+        with db.read() as c:
+            c.execute('BEGIN');row,doc=saved(c,project_id,source(c,project_id))
+            if not row:r.fail('Narration not found',404)
+            if wav_sha256!=doc['wav_sha256']:r.fail('Narration changed; inspect again')
+            try:raw=scene_clip(row['wav'],doc,index)
+            except ValueError:r.fail('Scene audio unavailable; inspect narration integrity')
+        return Response(raw,media_type='audio/wav',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+
     @app.get(root+'/{asset}')
     def download(project_id:str,asset:str):
         if asset not in ('narration.wav','captions.srt'):r.fail('Unknown narration asset',404)

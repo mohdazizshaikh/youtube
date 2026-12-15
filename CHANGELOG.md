@@ -1,3 +1,7 @@
+# 2026-12-15 — R019 scene narration audition
+
+- Add read-only pinned scene WAV playback, measured-duration controls, and exact PCM integrity checks. 16 focused extraction tests passed; staged API/browser integration remains unverified. No schema change or publication authority.
+
 # 2026-12-15 — R018 local voice profiles
 
 - Add bounded locale-specific voice settings and literal pronunciation substitutions, exact approval binding, spoken-text receipt hashes and original caption preservation. No schema migration or claim of professional model acceptance. See docs/RECOVERY_INTEGRATION_R018.md.

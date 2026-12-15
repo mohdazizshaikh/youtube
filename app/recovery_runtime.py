@@ -65,7 +65,7 @@ def create_app():
     recovery_pipeline.register(app)
     @app.get('/')
     def home():
-        return FileResponse(ROOT/'app/static/recovery_runtime.html', headers={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
+        return FileResponse(ROOT/'app/static/recovery_runtime.html', headers={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
     @app.get('/recovery-runtime.js')
     def javascript():
         return FileResponse(ROOT/'app/static/recovery_runtime.js', media_type='application/javascript', headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})

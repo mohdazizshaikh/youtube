@@ -1,3 +1,7 @@
+## Recovery checkpoint R035 — 16 December 2026 (IST)
+
+[R035 tracker](RECOVERY_INTEGRATION_R035.md): combined graphics, alternate audio/mix and optional bilingual subtitle export implemented; 151 focused tests pass including two real unified renders. R034 baseline f321dad6. Authentic source recovery, professional model inference and full staged API/browser acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R034 — 16 December 2026 (IST)
 
 [R034 tracker](RECOVERY_INTEGRATION_R034.md): scene-localized title/lower-third export, font integrity and private video render implemented; 144 focused tests pass including actual shaped text rendering. R033 baseline 344e6595. Full staged runtime, professional model inference, integration with dubbed tracks and browser acceptance remain open. No broad package accepted.

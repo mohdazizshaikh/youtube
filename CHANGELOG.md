@@ -1,3 +1,7 @@
+# 2026-12-16 — R035 unified localized multilingual delivery
+
+- Compose existing graphics, dual-audio and optional bilingual subtitle engines in one reviewed export; preserve original audio and frame timestamps, retain sidecars, record stage and final hashes. 151 focused tests passed (7 new + 144 prior), including two actual FFmpeg unified exports. Full staged/browser acceptance pending.
+
 # 2026-12-16 — R034 localized scene graphics
 
 - Add bounded scene title/lower-third rendering, local pinned font and complex shaping, copied audio and frame timing checks, private graphics package and timeline editor. 144 focused tests passed (12 new + 132 previous), including actual Hindi and English overlay pixel checks. Full staged/browser acceptance pending.

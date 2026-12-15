@@ -1,3 +1,7 @@
+# ViralOS — R035 unified localized multilingual delivery (development candidate)
+
+Combine reviewed scene graphics, dry or mixed alternate narration, and optional selectable bilingual subtitles in one private derivative. See [R035 tracker](docs/RECOVERY_INTEGRATION_R035.md).
+
 # ViralOS — R034 localized scene graphics (development candidate)
 
 Render reviewed local-language titles and lower thirds onto a private derivative with original audio packet and video frame timing verification. See [R034 tracker](docs/RECOVERY_INTEGRATION_R034.md).

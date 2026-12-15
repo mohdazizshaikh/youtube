@@ -1,3 +1,7 @@
+## Recovery checkpoint R035 — 16 December 2026 (IST)
+
+[R035 evidence](RECOVERY_INTEGRATION_R035.md): unified private multilingual graphics/audio/subtitle delivery advances MC-36/37/38/54 at source level. All 55 historical package IDs/classifications retained. P0 authentic missing source, actual professional speech and staged integration acceptance; P1 integrated delivery QC, loudness/true-peak measurement and editorial review. No broad package closed.
+
 ## Recovery checkpoint R034 — 16 December 2026 (IST)
 
 [R034 evidence](RECOVERY_INTEGRATION_R034.md): reviewed scene graphics and private visual rendering advance MC-36/37/38/54 at source level. All 55 historical package IDs/classifications retained. P0 authentic missing source and professional local speech acceptance; P1 combined graphics/dub delivery, loudness/true-peak QC, editorial review. No broad package closed.

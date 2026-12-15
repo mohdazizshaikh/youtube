@@ -7,7 +7,7 @@
   const active=()=>el('timeline-mode').value==='video'?video:audio;
   function stop(player){player.pause();player.removeAttribute('src');player.replaceChildren();player.load();}
   function disarm(){el('timeline-confirm').checked=false;el('confirm-owner').checked=false;}
-  function reset(){epoch++;for(const url of dubUrls)URL.revokeObjectURL(url);dubUrls.clear();data=null;groups=[];resetGraphics();el('dub-project-files').value='';el('dub-mix-enable').checked=false;el('dub-mix-fields').disabled=true;el('dub-mix-voice').value='0';el('dub-mix-music').value='-18';el('dub-mix-duck').value='-12';el('dub-mix-normalize').checked=false;el('dub-mix-file').value='';el('dub-mix-rights').checked=false;el('dub-mix-attribution').value='';el('dub-project-review').checked=false;el('dub-project-video').checked=false;el('dub-project-video').disabled=true;el('dub-project-subtitles').checked=false;el('dub-project-subtitles').disabled=true;el('dub-project-result').replaceChildren();el('dub-project-locale').replaceChildren();for(const id of ['timeline-embedded','timeline-delivery']){el(id).hidden=true;el(id).removeAttribute('href');}stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;for(const id of ['timeline-bars','timeline-cues','timeline-live','timeline-clock','timeline-result'])el(id).replaceChildren();el('timeline-confirm').checked=false;}
+  function reset(){epoch++;for(const url of dubUrls)URL.revokeObjectURL(url);dubUrls.clear();data=null;groups=[];resetGraphics();el('dub-project-files').value='';el('dub-mix-enable').checked=false;el('dub-mix-fields').disabled=true;el('dub-mix-voice').value='0';el('dub-mix-music').value='-18';el('dub-mix-duck').value='-12';el('dub-mix-normalize').checked=false;el('dub-mix-file').value='';el('dub-mix-rights').checked=false;el('dub-mix-attribution').value='';el('dub-project-review').checked=false;el('dub-project-video').checked=false;el('dub-project-video').disabled=true;el('dub-project-subtitles').checked=false;el('dub-project-subtitles').disabled=true;el('dub-project-graphics').checked=false;el('dub-project-graphics').disabled=true;el('dub-project-result').replaceChildren();el('dub-project-locale').replaceChildren();for(const id of ['timeline-embedded','timeline-delivery']){el(id).hidden=true;el(id).removeAttribute('href');}stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;for(const id of ['timeline-bars','timeline-cues','timeline-live','timeline-clock','timeline-result'])el(id).replaceChildren();el('timeline-confirm').checked=false;}
   const cue=row=>({scene_id:row.scene.scene_id,start_ms:row.start.valueAsNumber,end_ms:row.end.valueAsNumber,text:row.text.value});
   const allCues=()=>groups.flatMap(group=>group.rows.map(cue));
   function tick(){if(!data)return;const ms=Math.floor(active().currentTime*1000);const group=groups.find(g=>g.scene.start_ms<=ms&&ms<g.scene.end_ms);for(const g of groups)g.bar.setAttribute('aria-current',g===group?'true':'false');const current=group?.rows.map(cue).find(c=>c.start_ms<=ms&&ms<c.end_ms);el('timeline-live').textContent=current?.text||'';el('timeline-clock').textContent=(ms/1000).toFixed(2)+' / '+(data.duration_ms/1000).toFixed(2)+' s';}
@@ -75,7 +75,7 @@
   for(const player of [audio,video]){player.addEventListener('timeupdate',tick);player.addEventListener('seeked',tick);player.addEventListener('play',()=>{(player===audio?video:audio).pause();});}
   let graphicsRevision=0,graphicsUrl=null,graphicsRows=[];
   function resetGraphics(){graphicsRevision++;graphicsUrl=null;graphicsRows=[];el('graphics-rows').replaceChildren();el('graphics-result').replaceChildren();el('graphics-confirm').checked=false;el('graphics-export').disabled=true;}
-  function invalidateGraphics(){graphicsRevision++;el('graphics-confirm').checked=false;disarm();if(graphicsUrl){URL.revokeObjectURL(graphicsUrl);dubUrls.delete(graphicsUrl);graphicsUrl=null;}el('graphics-result').replaceChildren();}
+  function invalidateGraphics(){invalidateProjectDub();graphicsRevision++;el('graphics-confirm').checked=false;disarm();if(graphicsUrl){URL.revokeObjectURL(graphicsUrl);dubUrls.delete(graphicsUrl);graphicsUrl=null;}el('graphics-result').replaceChildren();}
   function loadGraphics(){
     if(!data?.draft_receipt_sha256)return;
     data.scenes.forEach((scene,i)=>{
@@ -105,8 +105,8 @@
   });
   let projectDubRevision=0,projectDubUrl=null;
   function invalidateProjectDub(){projectDubRevision++;el('dub-project-review').checked=false;disarm();if(projectDubUrl){URL.revokeObjectURL(projectDubUrl);dubUrls.delete(projectDubUrl);projectDubUrl=null;}el('dub-project-result').replaceChildren();}
-  for(const id of ['dub-project-files','dub-project-locale','dub-project-video','dub-project-subtitles'])el(id).addEventListener('change',invalidateProjectDub);
-  el('dub-project-video').addEventListener('change',()=>{el('dub-project-subtitles').disabled=!el('dub-project-video').checked;if(el('dub-project-subtitles').disabled)el('dub-project-subtitles').checked=false;});
+  for(const id of ['dub-project-files','dub-project-locale','dub-project-video','dub-project-subtitles','dub-project-graphics'])el(id).addEventListener('change',invalidateProjectDub);
+  el('dub-project-video').addEventListener('change',()=>{el('dub-project-subtitles').disabled=!el('dub-project-video').checked;if(el('dub-project-subtitles').disabled)el('dub-project-subtitles').checked=false;el('dub-project-graphics').disabled=!el('dub-project-video').checked;if(el('dub-project-graphics').disabled)el('dub-project-graphics').checked=false;});
   el('dub-mix-enable').addEventListener('change',()=>{el('dub-mix-fields').disabled=!el('dub-mix-enable').checked;invalidateProjectDub();});
   for(const id of ['dub-mix-voice','dub-mix-music','dub-mix-duck','dub-mix-normalize','dub-mix-file','dub-mix-attribution','dub-mix-rights'])el(id).addEventListener('input',invalidateProjectDub);
   for(const id of ['dub-mix-file','dub-mix-attribution'])el(id).addEventListener('input',()=>{el('dub-mix-rights').checked=false;});
@@ -115,6 +115,12 @@
     if(!data||selected.length!==data.scenes.length||selected.some(f=>f.size>6*1024*1024)||selected.reduce((n,f)=>n+f.size,0)>32*1024*1024||!el('dub-project-review').checked||!el('confirm-owner').checked)throw Error('Supply one bounded reviewed ZIP per scene and confirm owner and listening/voice rights');
     const ticket=epoch,path=root(),pin=data.receipt_sha256,version=++projectDubRevision;
     const body={expected_snapshot_sha256:pin,target_locale:el('dub-project-locale').value,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true,voice_rights_confirmed:true,listening_confirmed:true,draft_receipt_sha256:el('dub-project-video').checked?data.draft_receipt_sha256:null,scene_archives:[],embed_bilingual_subtitles:el('dub-project-video').checked&&el('dub-project-subtitles').checked};
+    if(el('dub-project-graphics').checked){
+      if(!el('graphics-confirm').checked)throw Error('Confirm selected graphics in the graphics editor first');
+      body.overlays=graphicsRows.filter(r=>r.enabled.checked).map(r=>({scene_id:r.scene.scene_id,start_ms:r.start.valueAsNumber,end_ms:r.end.valueAsNumber,style:r.style.value,text:r.text.value.trim()}));
+      if(body.overlays.length<1||body.overlays.length>8||body.overlays.some(x=>!x.text||!Number.isInteger(x.start_ms)||!Number.isInteger(x.end_ms)||x.end_ms-x.start_ms<200))throw Error('Select 1–8 valid graphics');
+      body.graphics_confirmed=true;
+    }
     const music=el('dub-mix-enable').checked?el('dub-mix-file').files[0]:null;
     if(el('dub-mix-enable').checked){
       const voice=el('dub-mix-voice').valueAsNumber,bed=el('dub-mix-music').valueAsNumber,duck=el('dub-mix-duck').valueAsNumber;
@@ -122,6 +128,7 @@
       if(music&&(music.size>28865536||!el('dub-mix-rights').checked||el('dub-mix-attribution').value.trim().length<5))throw Error('Confirm bounded music WAV rights and attribution');
       body.mix={voice_db:voice,music_db:bed,duck_db:duck,normalize:el('dub-mix-normalize').checked,music_rights_confirmed:!!music,music_attribution:music?el('dub-mix-attribution').value:null,music_base64:null};
     }
+    el('graphics-confirm').checked=false;
     el('dub-mix-rights').checked=false;
     el('dub-project-review').checked=false;disarm();if(projectDubUrl){URL.revokeObjectURL(projectDubUrl);dubUrls.delete(projectDubUrl);projectDubUrl=null;}el('dub-project-result').replaceChildren();
     for(const file of selected){const bytes=new Uint8Array(await file.arrayBuffer());if(ticket!==epoch||version!==projectDubRevision||path!==root())return;let encoded='';for(let i=0;i<bytes.length;i+=16384)encoded+=String.fromCharCode(...bytes.subarray(i,i+16384));body.scene_archives.push(btoa(encoded));}

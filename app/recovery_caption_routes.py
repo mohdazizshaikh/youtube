@@ -64,6 +64,8 @@ class Graphics(r.Command):
 
 
 class DubProject(r.Command):
+    overlays: list[Graphic] = Field(default_factory=list,max_length=8)
+    graphics_confirmed: StrictBool = False
     mix: DubMix | None = None
     embed_bilingual_subtitles: StrictBool = False
     target_locale: str = Field(min_length=5,max_length=5)
@@ -195,6 +197,10 @@ def register(app):
             r.fail('Fresh owner, voice rights and complete listening review required')
         if body.mix and body.mix.music_base64 is not None and (not body.mix.music_rights_confirmed or not body.mix.music_attribution or len(body.mix.music_attribution.strip())<5):
             r.fail('Confirm music rights and attribution for the exact supplied recording')
+        if body.overlays and (not body.graphics_confirmed or not body.draft_receipt_sha256):
+            r.fail('Combined graphics require a current draft and fresh graphics review')
+        if body.graphics_confirmed and not body.overlays:
+            r.fail('Select graphics before confirming')
         if body.embed_bilingual_subtitles and not body.draft_receipt_sha256:
             r.fail('Bilingual embedded subtitles require a current draft')
         if sum(map(len,body.scene_archives))>4*((dub.MAX_BATCH+2)//3)+400 or any(len(x)>4*((dub.MAX_ARCHIVE+2)//3) for x in body.scene_archives):
@@ -221,13 +227,21 @@ def register(app):
                         report.update(music_attribution=settings.music_attribution,music_rights_attested=True)
                     manifest['mix']=report
                 if body.draft_receipt_sha256:
-                    files['dual-audio.mp4']=dub.mux(mp4,alternate,doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                    if body.overlays:
+                        from . import recovery_unified_delivery as unified, recovery_graphics as graphics_engine
+                        name,rendered,report=unified.compose(mp4,alternate,row['captions'],files['dub.srt'],doc,body.target_locale,[item.model_dump() for item in body.overlays],graphics_engine.configured_font(),body.graphics_confirmed,body.embed_bilingual_subtitles,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                        files[name]=rendered
+                        manifest['unified']=report
+                    else:
+                        files['dual-audio.mp4']=dub.mux(mp4,alternate,doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                        if body.embed_bilingual_subtitles:
+                            from . import recovery_multilingual_mux as multi
+                            files['multilingual.mp4']=multi.mux(files.pop('dual-audio.mp4'),row['captions'],files['dub.srt'],doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
                     manifest['draft_receipt_sha256']=body.draft_receipt_sha256
-                    if body.embed_bilingual_subtitles:
-                        from . import recovery_multilingual_mux as multi
-                        files['multilingual.mp4']=multi.mux(files.pop('dual-audio.mp4'),row['captions'],files['dub.srt'],doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                    if body.embed_bilingual_subtitles or body.overlays:
                         files['original.srt']=row['captions']
                         files['original.vtt']=timeline.encode(doc,timeline.read_srt(doc,row['captions']),vtt=True)
+                    if body.embed_bilingual_subtitles:
                         manifest['embedded_tracks']={'audio':[doc['voice']['locale'],body.target_locale],'subtitles':[doc['voice']['locale'],body.target_locale],'default_audio':'original','default_subtitles':'original'}
 
                 with db.read() as c:
@@ -235,8 +249,8 @@ def register(app):
                     if body.draft_receipt_sha256 and visuals.state(c,project_id)[0]['draft_receipt_sha256']!=body.draft_receipt_sha256:
                         r.fail('Current draft changed; reload')
                 raw=dub.package(files,manifest)
-            except (ValueError,KeyError,TypeError,AttributeError,OverflowError,OSError,binascii.Error,subprocess.SubprocessError):
-                r.fail('Dub assembly or media verification failed; inspect scene ZIPs and current media')
+            except (ValueError,KeyError,TypeError,AttributeError,OverflowError,OSError,ImportError,binascii.Error,subprocess.SubprocessError):
+                r.fail('Dub assembly or media verification failed; inspect scene ZIPs, graphics/font configuration and current media')
         return Response(raw,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-dub-project.zip"'})
 
     @app.post(root+'/captions')

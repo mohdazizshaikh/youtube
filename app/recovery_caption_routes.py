@@ -37,6 +37,14 @@ class DubScene(r.Command):
     wav_base64: str = Field(min_length=4,max_length=4*((5760064+2)//3))
 
 
+class DubProject(r.Command):
+    target_locale: str = Field(min_length=5,max_length=5)
+    scene_archives: list[str] = Field(min_length=1,max_length=100)
+    voice_rights_confirmed: StrictBool
+    listening_confirmed: StrictBool
+    draft_receipt_sha256: str | None = Field(default=None,pattern=r'^[0-9a-f]{64}$')
+
+
 def current(c,pid,pin):
     row,doc=n.saved(c,pid,n.source(c,pid))
     if not row or row['receipt_sha256']!=pin:r.fail('Narration version changed; reload',404)
@@ -128,6 +136,37 @@ def register(app):
             with db.read() as c:
                 c.execute('BEGIN');current(c,project_id,body.expected_snapshot_sha256)
         return Response(raw,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-dub-scene.zip"'})
+
+    @app.post(root+'/dub-project')
+    def dub_project(project_id:str,body:DubProject):
+        from . import recovery_dub_delivery as dub, recovery_caption_delivery as delivery
+        from .recovery_scene_audio import scene_clip
+        if not body.owner_confirmed or not body.voice_rights_confirmed or not body.listening_confirmed:
+            r.fail('Fresh owner, voice rights and complete listening review required')
+        if sum(map(len,body.scene_archives))>4*((dub.MAX_BATCH+2)//3)+400 or any(len(x)>4*((dub.MAX_ARCHIVE+2)//3) for x in body.scene_archives):
+            r.fail('Dub archive size limit')
+        with worker_lock():
+            try:
+                with db.read() as c:
+                    c.execute('BEGIN');row,doc=current(c,project_id,body.expected_snapshot_sha256)
+                    for i in range(len(doc['scene_timing'])):scene_clip(row['wav'],doc,i)
+                    archives=[base64.b64decode(x,validate=True) for x in body.scene_archives]
+                    files,manifest=dub.assemble(archives,doc,body.expected_snapshot_sha256,body.target_locale,body.reviewer,body.note,True)
+                    if body.draft_receipt_sha256:
+                        view,narration,_,_,draft=visuals.state(c,project_id)
+                        delivery.delivery(project_id,view,narration,doc,draft,body.expected_snapshot_sha256,body.draft_receipt_sha256)
+                        mp4=draft['mp4']
+                if body.draft_receipt_sha256:
+                    files['dual-audio.mp4']=dub.mux(mp4,files['dub.wav'],doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                    manifest['draft_receipt_sha256']=body.draft_receipt_sha256
+                with db.read() as c:
+                    c.execute('BEGIN');current(c,project_id,body.expected_snapshot_sha256)
+                    if body.draft_receipt_sha256 and visuals.state(c,project_id)[0]['draft_receipt_sha256']!=body.draft_receipt_sha256:
+                        r.fail('Current draft changed; reload')
+                raw=dub.package(files,manifest)
+            except (ValueError,KeyError,TypeError,AttributeError,OverflowError,OSError,binascii.Error,subprocess.SubprocessError):
+                r.fail('Dub assembly or media verification failed; inspect scene ZIPs and current media')
+        return Response(raw,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-dub-project.zip"'})
 
     @app.post(root+'/captions')
     def edit(project_id:str,body:Edit,response:Response):

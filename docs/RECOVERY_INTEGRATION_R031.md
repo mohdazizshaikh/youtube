@@ -1,0 +1,15 @@
+# R031 — Full-project alternate-language delivery (16 December 2026 IST)
+
+Development candidate based on ce2a715d8557aef66f22d3bf9194c3e4cebfa28b (R030 remote commit independently inspected).
+
+## Delivered
+- Assemble exactly one R030 scene ZIP per measured scene, arbitrary upload order, same current narration receipt, source WAV and alternate locale. Validate ZIP member count, stored-only compression, member lengths, project and scene identifiers, PCM format, sample range, audio hash and zero padding. Reject duplicate/missing scenes, stale pins and invalid rights/review. Limits: 6 MiB per archive, 32 MiB aggregate, existing 300-second project and 60-second scene bounds. Uploaded receipts are integrity metadata, not authenticated signatures; fresh owner review and rights attestation required.
+- Preserve exact supplied scene samples and padding in full mono PCM16 WAV; generate alternate SRT/WebVTT using reviewed translated text, scene start and end of supplied audio before padding. This is scene timing, not acoustic alignment. Output ZIP includes per-file hashes and per-scene archive hashes.
+- Optional dual-audio MP4 uses current pinned validated draft, stream-copies original video and first audio and AAC-encodes second track. Verify source/output original audio/video packet hashes, PTS/DTS/duration, stream count, language tags, default dispositions and alternate duration within 50 ms. Existing source draft remains unchanged. Alternate track contains supplied voice only; no automatic music reconstruction, mixing or embedded alternate subtitles.
+- POST /api/recovery/projects/{project_id}/timeline/dub-project accepts scene_archives (base64 R030 ZIPs), expected_snapshot_sha256, target_locale, reviewer, note, owner_confirmed, voice_rights_confirmed, listening_confirmed and optional draft_receipt_sha256. Existing worker lock, source PCM verification and post-processing pin checks. Workbench multi-file upload, language selection, optional dual audio, review reset and private ZIP download. No database writes, new schema, translation or publication authority.
+
+## Evidence
+110 local Python 3.13.5 cases passed in 3.41s (12 new + 98 prior R025–R030). New tests cover sample-exact assembly, manifest, ten invalid archives/inputs and real FFmpeg H.264/AAC dual-audio derivative with verified original packets. Exact core/test Git blob IDs matched remote creation. Integration API/UI edited against pinned source; full staged runtime, browser upload and actual owner media not executed. Source clone DNS still blocked; authentic Increment 093 and missing app/localized_narration.py remain unresolved. Actual professional TTS/ASR model inference not verified.
+
+## Next
+Professional voice model and authentic runtime acceptance remain P0. Continue independent application features: selectable multiple subtitle languages, dubbing audio mix/level controls, localized on-screen graphics and final editorial quality checks. All 55 historical classifications preserved. Stable main unchanged. No production-readiness claim.

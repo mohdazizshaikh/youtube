@@ -1,3 +1,7 @@
+# ViralOS — R031 full-project alternate-language delivery (development candidate)
+
+Assemble reviewed R030 scene ZIPs into exact-duration alternate WAV, SRT/WebVTT and optional selectable dual-audio MP4. Original media remain unchanged. See [R031 tracker](docs/RECOVERY_INTEGRATION_R031.md).
+
 # ViralOS — R030 speech review and dubbed-scene preparation (development candidate)
 
 Compare local ASR word results to a supplied spoken reference, preserve reference text on an exact normalized match, and prepare alternate-language PCM scene candidates with exact duration and provenance. See [R030 tracker](docs/RECOVERY_INTEGRATION_R030.md).

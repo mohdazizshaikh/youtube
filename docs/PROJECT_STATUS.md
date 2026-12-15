@@ -1,3 +1,7 @@
+## Recovery checkpoint R031 — 16 December 2026 (IST)
+
+[R031 tracker](RECOVERY_INTEGRATION_R031.md): full-project alternate-language assembly and optional dual-audio export implemented; 110 focused tests pass including real FFmpeg derivative. R030 baseline ce2a715d verified remotely. Actual model inference, authentic staged runtime and browser acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R030 — 16 December 2026 (IST)
 
 [R030 tracker](RECOVERY_INTEGRATION_R030.md): reference-aware ASR review and private alternate-language scene PCM preparation integrated at source level; 98 isolated cases passed. R029 baseline 48cb600c. Actual ASR, professional TTS, forced alignment, dubbed-track assembly and staged API/browser acceptance remain open. Existing app/localized_narration.py dependency absent from Git tree; authentic recovery required. No broad package accepted.

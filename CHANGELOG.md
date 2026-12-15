@@ -1,3 +1,7 @@
+# 2026-12-16 — R031 full-project dub delivery
+
+- Add complete scene ZIP validation, exact PCM assembly, alternate-language sidecars and optional dual-audio FFmpeg derivative with original packet verification. 110 focused tests passed (12 new + 98 prior). Integrate private export API and timeline controls. Full staged/browser acceptance remains pending.
+
 # 2026-12-16 — R030 reference-aware speech review and dubbed-scene preparation
 
 - Add reference word error rate, exact normalized reference cue suggestions, owner-supplied Hindi/English PCM scene duration fitting and private hash-bound ZIP, and timeline API/controls. 98 isolated Python cases passed (18 new, 80 prior); real ASR/TTS and staged UI/API acceptance remain open. Missing original localized_narration module confirmed in Git tree.

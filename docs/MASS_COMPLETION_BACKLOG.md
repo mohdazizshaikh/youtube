@@ -1,3 +1,7 @@
+## Recovery checkpoint R031 — 16 December 2026 (IST)
+
+[R031 evidence](RECOVERY_INTEGRATION_R031.md): reviewed scene audio assembly, alternate-language sidecars and selectable audio derivative advance MC-36/37/38/54 at source level. All 55 historical IDs/classifications retained. P0 authentic recovery integration and real professional speech model acceptance; P1 multi-language subtitle tracks, localized graphics, dub mixing and editorial QC. No broad package closed.
+
 ## Recovery checkpoint R030 — 16 December 2026 (IST)
 
 [R030 evidence](RECOVERY_INTEGRATION_R030.md): reference-based speech QA and fixed-duration dubbed-scene preparation advance MC-36/37/38/54 at source level. All 55 historical IDs/classifications retained. P0 recover authentic original localized_narration dependency and Increment 093, real multilingual inference and full staged runtime; P1 project dub assembly, selectable audio tracks and forced alignment. No broad package closed.

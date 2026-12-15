@@ -1,3 +1,7 @@
+# ViralOS — R018 reviewed multilingual voice profiles
+
+Configure optional trusted per-locale JSON voice settings and pronunciation mappings. Inspect exact original/spoken scene text before approving narration; preserve original captions and measured scene timing. See [R018 tracker](docs/RECOVERY_INTEGRATION_R018.md).
+
 # ViralOS — R017 reviewed local audio mastering
 
 Opt in to stereo mastered narration, optionally with a short owner-original/licensed PCM WAV music loop. The queue and pipeline bind exact audio inputs; final AAC loudness and true peak are measured before replacing a draft. See [R017 tracker](docs/RECOVERY_INTEGRATION_R017.md).

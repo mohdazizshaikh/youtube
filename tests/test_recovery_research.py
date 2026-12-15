@@ -85,10 +85,19 @@ with TestClient(create_app(),base_url='http://localhost') as c:
   os.environ.update(VIRALOS_R006_ENGINE='piper',VIRALOS_ENABLE_SCENE_PIPER='1',VIRALOS_SCENE_PIPER_EXECUTABLE=str(exe),VIRALOS_SCENE_PIPER_MODEL_EN_US=str(model))
   assert c.get(n).json()['blockers']==['PIPER_MODEL_LANGUAGE_MISMATCH']
   cfg.write_text(json.dumps({'language':{'code':'en_US'},'audio':{'sample_rate':22050}}))
+ profile_key='VIRALOS_R018_VOICE_PROFILE_'+locale.replace('-','_').upper();os.environ.pop(profile_key,None)
+ if locale=='hi-IN' or engine=='piper-fixture':
+  profile=Path('reviewed-voice.json').resolve();word='परीक्षण' if locale=='hi-IN' else 'report';settings={'locale':locale,'pronunciations':{word:word+' '+word}}
+  if locale=='hi-IN':settings.update(speed_wpm=150,pitch=60,variant='f1')
+  profile.write_text(json.dumps(settings,ensure_ascii=False),encoding='utf8');os.environ[profile_key]=str(profile)
  a=c.get(n);assert a.status_code==200,a.text;preview=a.json();assert not preview['blockers']
+ if locale=='hi-IN' or engine=='piper-fixture':
+  assert preview['speech_plan'][0]['original_text']==parts[0]['text'] and word+' '+word in preview['speech_plan'][0]['spoken_text']
  reqn={**req,'expected_snapshot_sha256':preview['snapshot_sha256'],'voice_rights_confirmed':True}
  assert c.post(n,json={**reqn,'voice_rights_confirmed':False}).status_code==409
  assert c.post(n,json={**reqn,'expected_snapshot_sha256':'0'*64}).status_code==409
+ if locale=='hi-IN' or engine=='piper-fixture':
+  profile.write_bytes(profile.read_bytes()+b' ');assert c.post(n,json=reqn).status_code==409;reqn['expected_snapshot_sha256']=c.get(n).json()['snapshot_sha256']
  if engine=='piper-fixture':
   model.write_bytes(b'changed fixture');assert c.post(n,json=reqn).status_code==409;reqn['expected_snapshot_sha256']=c.get(n).json()['snapshot_sha256']
  jobs='/api/recovery/projects/'+new+'/production-jobs'
@@ -128,6 +137,8 @@ with TestClient(create_app(),base_url='http://localhost') as c:
  wav=c.get(n+'/narration.wav');assert wav.status_code==200 and hashlib.sha256(wav.content).hexdigest()==doc['wav_sha256']
  with wave.open(io.BytesIO(wav.content),'rb') as w:assert w.getnframes()==doc['sample_count'] and w.getframerate()==22050 and any(w.readframes(w.getnframes()))
  captions=c.get(n+'/captions.srt');assert captions.status_code==200 and hashlib.sha256(captions.content).hexdigest()==doc['captions_sha256'];assert len(doc['scene_timing'])==len(parts)
+ if locale=='hi-IN' or engine=='piper-fixture':
+  assert doc['scene_timing'][0]['spoken_text_sha256']!=doc['scene_timing'][0]['text_sha256'] and word+' '+word not in captions.content.decode()
  assert doc['scene_timing'][0]['start_sample']==0 and doc['scene_timing'][-1]['end_sample']==doc['sample_count']
  assert all(a['end_sample']==b['start_sample'] for a,b in zip(doc['scene_timing'],doc['scene_timing'][1:]))
  assert c.get(n).json()['result']==doc and c.post(n,json=reqn).status_code==409

@@ -1,3 +1,7 @@
+## Recovery checkpoint R018 — 15 December 2026
+
+[R018 evidence](RECOVERY_INTEGRATION_R018.md): bounded voice configuration and pronunciation implemented; retain all 55 historical IDs/classifications. P0 recovered integration and cross-stage continuation; P1 actual professional voice inference, scene dubbing, word alignment, editable audio/graphics, true moving-shot transitions and final QC. No broad package closed.
+
 ## Recovery checkpoint R017 — 15 December 2026
 
 [R017 evidence](RECOVERY_INTEGRATION_R017.md): bounded reviewed music loop, narration ducking and mastering implemented; retain all 55 historical IDs/classifications. P0 recovered integration and cross-stage continuation; P1 professional voice/alignment, editable audio timeline and graphics, true moving-shot transitions and release QC. No broad package closed.

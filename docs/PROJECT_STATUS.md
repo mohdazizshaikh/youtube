@@ -1,3 +1,7 @@
+## Recovery checkpoint R018 — 15 December 2026
+
+[R018 tracker](RECOVERY_INTEGRATION_R018.md): reviewed local voice profiles and pronunciation configuration. R017 published at e38b8aa0; hosted CI succeeded. Professional model inference, dubbing and genuine word alignment remain open.
+
 ## Recovery checkpoint R017 — 15 December 2026
 
 [R017 tracker](RECOVERY_INTEGRATION_R017.md): local audio mix/master and encoded QC implemented; 85 distinct focused tests pass. R016 published at dde71802; hosted R015/R016 CI succeeded. No production acceptance.

@@ -1,3 +1,7 @@
+# 2026-12-15 — R018 local voice profiles
+
+- Add bounded locale-specific voice settings and literal pronunciation substitutions, exact approval binding, spoken-text receipt hashes and original caption preservation. No schema migration or claim of professional model acceptance. See docs/RECOVERY_INTEGRATION_R018.md.
+
 # 2026-12-15 — R017 audio mixing and mastering
 
 - Add opt-in reviewed PCM music loops, narration sidechain ducking, edge fades, two-pass loudnorm and encoded AAC verification; preserve previous versions and legacy approval hashes. No schema migration. See docs/RECOVERY_INTEGRATION_R017.md.

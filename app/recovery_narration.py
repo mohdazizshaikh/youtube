@@ -3,6 +3,8 @@ import hashlib
 import io
 import json
 import os
+import re
+import unicodedata
 from pathlib import Path
 import subprocess
 import tempfile
@@ -23,27 +25,97 @@ class Generate(r.Command):
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 
 
+def profile(locale,engine):
+    """Optional trusted administrator file; canonical settings are approval-bound."""
+    value=os.getenv('VIRALOS_R018_VOICE_PROFILE_'+locale.replace('-','_').upper())
+    if not value:return None
+    try:
+        path=Path(value)
+        if not path.is_absolute() or not path.is_file():raise ValueError()
+        with path.open('rb') as f:raw=f.read(16385)
+        if len(raw)>16384:raise ValueError()
+        def unique(pairs):
+            result={}
+            for k,v in pairs:
+                if k in result:raise ValueError()
+                result[k]=v
+            return result
+        data=json.loads(raw,object_pairs_hook=unique)
+        if not isinstance(data,dict) or data.get('locale')!=locale or set(data)-{'locale','speed_wpm','pitch','variant','pronunciations'}:raise ValueError()
+        rules=data.get('pronunciations',{})
+        if not isinstance(rules,dict) or len(rules)>32:raise ValueError()
+        for key,val in rules.items():
+            if any(not isinstance(x,str) or not 1<=len(x)<=80 or x!=x.strip() or any(unicodedata.category(ch).startswith('C') or ch in '\r\n\t' for ch in x) for x in (key,val)):raise ValueError()
+        controls={k:data[k] for k in ('speed_wpm','pitch','variant') if k in data}
+        if engine=='PIPER_LOCAL_DRAFT' and controls:raise ValueError()
+        if 'speed_wpm' in controls and (type(controls['speed_wpm']) is not int or not 100<=controls['speed_wpm']<=220):raise ValueError()
+        if 'pitch' in controls and (type(controls['pitch']) is not int or not 20<=controls['pitch']<=80):raise ValueError()
+        if 'variant' in controls and controls['variant'] not in ('m1','m2','f1','f2'):raise ValueError()
+        return {'profile_sha256':sha(raw),'pronunciations':rules,**controls}
+    except (OSError,ValueError,TypeError,UnicodeError):raise ValueError('INVALID_LOCAL_VOICE_PROFILE') from None
+
+
+def configured(paths,voice):
+    settings=profile(voice['locale'],voice['engine'])
+    return paths,({**voice,'voice_profile':settings} if settings is not None else voice)
+
+
+def spoken(text,rules):
+    # Literal, case-sensitive, one pass; marks count as part of a word in Hindi.
+    if not rules:return text
+    def word(ch):return unicodedata.category(ch)[0] in 'LMN' or ch=='_'
+    pattern=re.compile('|'.join(re.escape(k) for k in sorted(rules,key=lambda k:(-len(k),k))))
+    def replace(m):
+        a,b=m.span()
+        if (a and word(text[a-1]) and word(text[a])) or (b<len(text) and word(text[b-1]) and word(text[b])):return m[0]
+        return rules[m[0]]
+    result=pattern.sub(replace,text)
+    if len(result)>900:raise ValueError('SPOKEN_SCENE_TOO_LONG')
+    return result
+
+
+def speech_plan(voice,records):
+    rules=voice.get('voice_profile',{}).get('pronunciations',{})
+    return [{'scene_id':row['scene_id'],'original_text':text,'spoken_text':spoken(text,rules)} for row in records for text in [json.loads(row['spec_json'])['text']]]
+
+
 def config(locale):
     from . import localized_narration as original
     if os.getenv('VIRALOS_R006_ENGINE')=='piper':
         paths,voice=original.config(locale)
-        return paths,{**voice,'engine':'PIPER_LOCAL_DRAFT'}
+        return configured(paths,{**voice,'engine':'PIPER_LOCAL_DRAFT'})
     if os.getenv('VIRALOS_R006_ENGINE')!='espeak':raise ValueError('LOCAL_NARRATION_DISABLED')
     path=Path(os.getenv('VIRALOS_R006_ESPEAK',''))
     if not path.is_absolute() or not path.is_file() or not os.access(path,os.X_OK):raise ValueError('LOCAL_ESPEAK_EXECUTABLE_REQUIRED')
     path=path.resolve();voice={'hi-IN':'hi','en-US':'en-us','en-IN':'en'}[locale]
-    return (path,),{'engine':'ESPEAK_ROBOTIC_PREVIEW','locale':locale,'voice':voice,'sample_rate':22050,'executable_sha256':original.file_hash(path,128*1024*1024),'accent_verified':False}
+    return configured((path,),{'engine':'ESPEAK_ROBOTIC_PREVIEW','locale':locale,'voice':voice,'sample_rate':22050,'executable_sha256':original.file_hash(path,128*1024*1024),'accent_verified':False})
 
 
 def synthesize(paths,voice,records):
+    if 'voice_profile' not in voice:return _synthesize(paths,voice,records)
+    from . import localized_narration as original
+    plan=speech_plan(voice,records)
+    revised=[{**row,'spec_json':r.canon({**json.loads(row['spec_json']),'text':item['spoken_text']})} for row,item in zip(records,plan)]
+    wav,_,timing,frames=_synthesize(paths,voice,revised)
+    cues=[]
+    for i,(t,item) in enumerate(zip(timing,plan)):
+        t['spoken_text_sha256']=r.sha(item['spoken_text']);t['text_sha256']=r.sha(item['original_text'])
+        cues.append(f"{i+1}\n{original.stamp(t['start_ms'])} --> {original.stamp(t['end_ms'])}\n"+' '.join(item['original_text'].split())+'\n')
+    return wav,('\n'.join(cues)+'\n').encode('utf8'),timing,frames
+
+
+def _synthesize(paths,voice,records):
     from . import localized_narration as original
     if voice['engine']=='PIPER_LOCAL_DRAFT':return original.synthesize(paths,voice,records)
+    controls=voice.get('voice_profile',{});name=voice['voice']+('+'+controls['variant'] if 'variant' in controls else '')
+    args=['-v',name,'-s',str(controls.get('speed_wpm',150))]
+    if 'pitch' in controls:args+=['-p',str(controls['pitch'])]
     parts=[];timing=[];cues=[];frames=0;rate=voice['sample_rate'];deadline=time.monotonic()+120
     with tempfile.TemporaryDirectory(prefix='viralos-r006-') as folder:
         for i,row in enumerate(records):
             text=json.loads(row['spec_json'])['text'];out=Path(folder)/f'{i}.wav';remaining=deadline-time.monotonic()
             if remaining<=0:raise ValueError('NARRATION_TIME_LIMIT')
-            subprocess.run([str(paths[0]),'-v',voice['voice'],'-s','150','-w',str(out),'--stdin'],input=text.encode('utf8'),cwd=folder,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=min(20,remaining),check=True)
+            subprocess.run([str(paths[0]),*args,'-w',str(out),'--stdin'],input=text.encode('utf8'),cwd=folder,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=min(20,remaining),check=True)
             pcm,count=original.read_pcm(out,rate);start=frames*1000//rate;frames+=count;end=frames*1000//rate
             if frames>rate*300 or frames*2+44>original.MAX_WAV:raise ValueError('TOTAL_AUDIO_LIMIT')
             parts.append(pcm);timing.append({'scene_id':row['scene_id'],'order_index':i,'start_sample':frames-count,'end_sample':frames,'start_ms':start,'end_ms':end,'duration_ms':end-start,'text_sha256':r.sha(text),'pcm_sha256':sha(pcm)})
@@ -73,9 +145,10 @@ def inspect(pid):
     with db.read() as c:
         c.execute('BEGIN');v=source(c,pid);_,doc=saved(c,pid,v)
         if doc:return {'result':doc,'blockers':['ALREADY_GENERATED'],'publication_authorized':False}
-        try:_,voice=config(v['locale'])
+        try:
+            _,voice=config(v['locale']);plan=speech_plan(voice,v['scenes']) if 'voice_profile' in voice else None
         except (ValueError,OSError,TypeError) as exc:return {'result':None,'blockers':[str(exc) if isinstance(exc,ValueError) else 'LOCAL_VOICE_CONFIGURATION_INVALID'],'publication_authorized':False}
-        return {'result':None,'voice':voice,'snapshot_sha256':r.sha(r.canon([v['snapshot_sha256'],voice])),'blockers':[],'publication_authorized':False}
+        return {'result':None,'voice':voice,**({'speech_plan':plan} if plan is not None else {}),'snapshot_sha256':r.sha(r.canon([v['snapshot_sha256'],voice])),'blockers':[],'publication_authorized':False}
 
 
 def generate(pid,b,*,job_binding=None):

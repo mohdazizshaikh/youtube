@@ -68,6 +68,17 @@ def adopt(c, pid, old, old_doc, assets, draft, pin, reviewer, note, now):
     for i,(a,b) in enumerate(zip(before,after)):
         if a['scene_id'] != b['scene_id'] or a['text_sha256'] != b['text_sha256'] or (i != doc['scene_index'] and a['pcm_sha256'] != b['pcm_sha256']):
             raise ValueError('Unaffected scene changed')
+    new = {k:doc[k] for k in ('project_id','scene_snapshot_sha256','voice','scene_timing','sample_count','duration_ms','timing','owner_voice_rights_attested')}
+    new.update(wav_sha256=digest(wav),captions_sha256=digest(captions),reviewer=reviewer,note=note,owner_listening_review_required=False,owner_listening_attested=True,publication_authorized=False,supersedes_receipt_sha256=prior,correction_candidate_sha256=pin)
+    return switch(c,pid,old,assets,draft,new,wav,captions,now)
+
+
+def switch(c,pid,old,assets,draft,new,wav,captions,now):
+    """Shared archive-and-switch transaction; all input bindings validated by caller."""
+    if not c.in_transaction: raise ValueError('Write transaction required')
+    if c.execute("SELECT 1 FROM recovery_production_jobs WHERE project_id=? AND status='RUNNING'",(pid,)).fetchone():
+        raise ValueError('Reconcile running jobs before narration change')
+    prior = old['receipt_sha256']
     if c.execute('SELECT count(*) FROM recovery_narration_versions WHERE project_id=?',(pid,)).fetchone()[0]>=6:
         raise ValueError('Narration history capacity reached')
     if draft and c.execute('SELECT count(*) FROM recovery_render_versions WHERE project_id=?',(pid,)).fetchone()[0]>=6:
@@ -84,10 +95,8 @@ def adopt(c, pid, old, old_doc, assets, draft, pin, reviewer, note, now):
     queued = c.execute("SELECT job_id FROM recovery_production_jobs WHERE project_id=? AND status='QUEUED'",(pid,)).fetchall()
     for (jid,) in queued:
         c.execute("UPDATE recovery_production_jobs SET status='CANCELLED',error=NULL,result_sha256=NULL,updated_at=? WHERE job_id=?",(now,jid))
-        c.execute('INSERT INTO recovery_production_events(job_id,status,detail,created_at) VALUES(?,?,?,?)',(jid,'CANCELLED','Narration correction adopted; new approval required',now))
+        c.execute('INSERT INTO recovery_production_events(job_id,status,detail,created_at) VALUES(?,?,?,?)',(jid,'CANCELLED','Narration changed; new approval required',now))
     pending = c.execute("UPDATE recovery_pipeline_steps SET status='CANCELLED' WHERE project_id=? AND status='PENDING'",(pid,)).rowcount
-    new = {k:doc[k] for k in ('project_id','scene_snapshot_sha256','voice','scene_timing','sample_count','duration_ms','timing','owner_voice_rights_attested')}
-    new.update(wav_sha256=digest(wav),captions_sha256=digest(captions),reviewer=reviewer,note=note,owner_listening_review_required=False,owner_listening_attested=True,publication_authorized=False,supersedes_receipt_sha256=prior,correction_candidate_sha256=pin)
     raw = canonical(new).decode('utf8'); new_pin=digest(raw.encode('utf8'))
     c.execute('UPDATE recovery_fresh_narration SET receipt_json=?,receipt_sha256=?,wav=?,captions=?,created_at=? WHERE project_id=?',(raw,new_pin,wav,captions,now,pid))
     return {'receipt_sha256':new_pin,'supersedes_receipt_sha256':prior,'invalidated_visuals':len(assets),'archived_render':bool(draft),'cancelled_jobs':len(queued),'cancelled_checkpoints':pending,'publication_authorized':False}

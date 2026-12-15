@@ -74,6 +74,9 @@ def create_app():
     @app.get('/recovery-narration-versions.js')
     def narration_version_javascript():
         return FileResponse(ROOT/'app/static/recovery_narration_versions.js', media_type='application/javascript', headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+    @app.get('/recovery-restore-controls.js')
+    def restoration_javascript():
+        return FileResponse(ROOT/'app/static/recovery_restore_controls.js',media_type='application/javascript',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
     @app.get('/api/recovery/runtime')
     def status(response: Response):
         response.headers['Cache-Control']='no-store'

@@ -1,16 +1,37 @@
 """R021 isolated runtime routes; no schema auto-mutation."""
 import json
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Literal
+from PIL import Image
 from fastapi import Response
 from pydantic import Field, StrictBool
 from . import db, local_jobs, recovery_narration as n, recovery_research as r
 from . import recovery_visuals as visuals, recovery_narration_versions as versions
 from .recovery_production_jobs import worker_lock
+from . import recovery_narration_restore as restoration
 
 
 class Adopt(r.Command):
     candidate_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
     listening_confirmed: StrictBool
     voice_rights_confirmed: StrictBool
+
+
+class Restore(r.Command):
+    history_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    listening_confirmed: StrictBool
+    voice_rights_confirmed: StrictBool
+
+
+class Reassign(r.Command):
+    narration_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    asset_receipt_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    scene_id: str = Field(min_length=1,max_length=100)
+    attribution: str = Field(min_length=5,max_length=500)
+    rights_basis: Literal['OWNER_ORIGINAL','OWNER_LICENSED']
+    rights_confirmed: StrictBool
 
 
 def require_schema(c):
@@ -61,6 +82,60 @@ def register(app):
     @app.post(root+'/correction-adopt')
     def adopt(project_id:str,body:Adopt):
         with worker_lock():return adopt_correction(project_id,body)
+
+    @app.get(root+'/restoration')
+    def restoration_history(project_id:str,response:Response):
+        response.headers['Cache-Control']='no-store'
+        with db.read() as c:
+            c.execute('BEGIN');require_schema(c)
+            view,active,_,_,_=visuals.state(c,project_id)
+            history=db.many(c,'SELECT receipt_sha256,created_at FROM recovery_narration_versions WHERE project_id=? ORDER BY rowid DESC',(project_id,))
+            for item in history:history_row(c,project_id,item['receipt_sha256'])
+            assets=[]
+            for item in db.many(c,'SELECT narration_sha256,scene_id FROM recovery_narration_invalidated_assets WHERE project_id=? ORDER BY rowid DESC',(project_id,)):
+                try:doc,pin,_=restoration.archived_asset(c,project_id,item['narration_sha256'],item['scene_id'])
+                except ValueError as exc:r.fail(str(exc))
+                assets.append({**item,'receipt_sha256':pin,'kind':doc['kind'],'media_sha256':doc['media_sha256'],'attribution':doc.get('attribution'),'eligible_for_reassignment':item['scene_id'] in view['missing_scene_ids'] and not view['draft']})
+            return {'active_receipt_sha256':active['receipt_sha256'],'visual_snapshot_sha256':view['snapshot_sha256'],'versions':history,'assets':assets,'publication_authorized':False}
+
+    @app.post(root+'/restore-version')
+    def restore_version(project_id:str,body:Restore):
+        if not body.owner_confirmed or not body.listening_confirmed or not body.voice_rights_confirmed or not body.reviewer.strip() or len(body.note.strip())<5:
+            r.fail('Explicit historical listening and voice rights confirmation required')
+        with worker_lock(),db.transaction() as c:
+            require_schema(c);_,old,doc,assets,draft=visuals.state(c,project_id)
+            if old['receipt_sha256']!=body.expected_snapshot_sha256:r.fail('Narration changed; reload')
+            try:return restoration.restore(c,project_id,old,doc,assets,draft,body.history_sha256,body.reviewer,body.note,local_jobs.now())
+            except ValueError as exc:r.fail(str(exc))
+
+    @app.get(root+'/archived-visuals/{prior}/{scene}')
+    def archived_visual(project_id:str,prior:str,scene:str):
+        with db.read() as c:
+            require_schema(c)
+            try:doc,_,media=restoration.archived_asset(c,project_id,prior,scene)
+            except ValueError as exc:r.fail(str(exc))
+        filename='archived-visual.mp4' if doc['kind']=='VIDEO' else 'archived-image.jpg' if media.startswith(b'\xff\xd8') else 'archived-image.png'
+        return Response(media,media_type='application/octet-stream',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':f'attachment; filename="{filename}"'})
+
+    @app.post(root+'/reassign-archived-visual')
+    def reassign_archived(project_id:str,body:Reassign):
+        visuals.approved(body)
+        if not body.rights_confirmed:r.fail('Fresh visual rights required')
+        with worker_lock():
+            with db.read() as c:
+                require_schema(c)
+                try:doc,pin,media=restoration.archived_asset(c,project_id,body.narration_sha256,body.scene_id)
+                except ValueError as exc:r.fail(str(exc))
+            if pin!=body.asset_receipt_sha256:r.fail('Archived asset changed')
+            try:
+                with tempfile.TemporaryDirectory(prefix='viralos-r023-') as directory:
+                    visuals.input_media(media,doc['kind'],Path(directory))
+            except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError,Image.DecompressionBombError):r.fail('Archived media no longer decodes')
+            with db.transaction() as c:
+                require_schema(c);view,active,_,_,_=visuals.state(c,project_id)
+                try:restoration.reassign(c,project_id,view,active['receipt_sha256'],body.narration_sha256,body.scene_id,body.asset_receipt_sha256,body.expected_snapshot_sha256,body.reviewer,body.note,body.attribution,body.rights_basis,body.rights_confirmed)
+                except ValueError as exc:r.fail(str(exc))
+                return visuals.state(c,project_id)[0]
 
     @app.get(root+'/correction-history')
     def history(project_id:str,response:Response):

@@ -1,3 +1,7 @@
+## Recovery checkpoint R023 — 15 December 2026
+
+[R023 tracker](RECOVERY_INTEGRATION_R023.md): historical narration restore and reviewed archived visual recovery wired to Workbench/API; 42 isolated cases passed and JS syntax checked. R022 baseline 2b8f1998. New render still requires fresh approval. Actual staged route/browser/render acceptance remains open; no broad package accepted.
+
 ## Recovery checkpoint R022 — 15 December 2026
 
 [R022 tracker](RECOVERY_INTEGRATION_R022.md): Workbench candidate/history/adoption controls and R016-to-R021 clone upgrade integration implemented. 30 isolated Python cases passed, including 10 new ledger cases; JS syntax passed. R021 baseline b1b005f0. Full actual clone and browser integration, historical restoration and visual reassignment remain open. No broad package accepted.

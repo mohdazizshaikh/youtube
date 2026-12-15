@@ -1,3 +1,7 @@
+# 2026-12-15 — R023 historical narration and archived visual recovery
+
+- Add reviewed historical restoration, shared atomic archive/switch, archived visual downloads and fresh-rights reassignment, and Workbench controls. 42 isolated core cases passed (12 new + 30 regression); new JavaScript syntax passed. No schema change or automatic render authorization.
+
 # 2026-12-15 — R022 Workbench correction management and clone upgrade
 
 - Connect persistent correction staging, history downloads, exact candidate adoption and stale-project response checks to Workbench. Extend stopped-runtime clone upgrade through R016 to R021 while retaining prior-row and trusted-schema verification. 30 isolated Python cases passed; new JavaScript syntax checked. Full clone/browser execution pending.

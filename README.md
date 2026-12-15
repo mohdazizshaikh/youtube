@@ -1,3 +1,7 @@
+# ViralOS — R023 reviewed historical narration and visual recovery (development candidate)
+
+Restore exact historical narration as a new active revision; archive current media and reassign reviewed historical visuals with new rights confirmation. Existing render queue requires fresh approval. See [R023 tracker](docs/RECOVERY_INTEGRATION_R023.md).
+
 # ViralOS — R022 Workbench correction management and clone upgrade (development candidate)
 
 Stage, download, explicitly review and adopt persistent narration corrections from the local Workbench. The stopped-runtime clone upgrade now recognizes exact R010/R012/R013/R016 ledgers and targets R021. See [R022 tracker](docs/RECOVERY_INTEGRATION_R022.md).

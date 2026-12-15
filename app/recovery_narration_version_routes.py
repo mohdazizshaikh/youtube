@@ -16,6 +16,7 @@ from . import recovery_narration_restore as restoration
 class Adopt(r.Command):
     candidate_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
     listening_confirmed: StrictBool
+    captions_confirmed: StrictBool = False
     voice_rights_confirmed: StrictBool
 
 
@@ -59,7 +60,7 @@ def adopt_correction(pid,b):
         require_schema(c)
         _,old,doc,assets,draft=visuals.state(c,pid)
         if old['receipt_sha256']!=b.expected_snapshot_sha256:r.fail('Narration changed; inspect again')
-        try:return versions.adopt(c,pid,old,doc,assets,draft,b.candidate_sha256,b.reviewer,b.note,local_jobs.now())
+        try:return versions.adopt(c,pid,old,doc,assets,draft,b.candidate_sha256,b.reviewer,b.note,local_jobs.now(),captions_confirmed=b.captions_confirmed)
         except ValueError as exc:r.fail(str(exc))
 
 

@@ -200,6 +200,8 @@ def correction_candidate(pid,b):
             wav,_,_,_=_synthesize(paths,voice,[replacement])
             if config(v['locale'])!=(paths,voice):raise ValueError('VOICE_CHANGED')
             result=correction.build(row['wav'],doc,row['receipt_sha256'],v['scenes'],b.scene_index,text,wav,b.reviewer,b.note)
+            from . import recovery_caption_delivery as captions
+            result=captions.preserve(result,doc,row['captions'],row['receipt_sha256'])
         except (ValueError,OSError,subprocess.SubprocessError,wave.Error,EOFError,TypeError,KeyError):r.fail('Correction failed; no active narration changed')
         with db.read() as c:
             c.execute('BEGIN');fresh=source(c,pid);current,_=saved(c,pid,fresh)

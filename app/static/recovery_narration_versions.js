@@ -59,7 +59,7 @@
     if (!history?.active_receipt_sha256 || !history.candidates.some(x => x.candidate_sha256 === pin && x.source_receipt_sha256 === history.active_receipt_sha256)) throw Error('Load and select a current correction candidate');
     if (!$v('version-listen').checked) throw Error('Listen to the exact selected candidate first');
     const path = root(), ticket = generation;
-    const body = {expected_snapshot_sha256: history.active_receipt_sha256, candidate_sha256: pin, listening_confirmed: true, ...ownerFields()};
+    const body = {expected_snapshot_sha256: history.active_receipt_sha256, candidate_sha256: pin, listening_confirmed: true, captions_confirmed: true, ...ownerFields()};
     $v('version-listen').checked = false;
     const result = await api(path + '/correction-adopt', body);
     if (ticket !== generation || path !== root()) return;

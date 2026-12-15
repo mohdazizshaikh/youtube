@@ -52,7 +52,7 @@ def stage(c, pid, source_pin, raw, now):
     return pin
 
 
-def adopt(c, pid, old, old_doc, assets, draft, pin, reviewer, note, now):
+def adopt(c, pid, old, old_doc, assets, draft, pin, reviewer, note, now, *, captions_confirmed=False):
     """Archive old media and switch active narration atomically; caller owns rollback."""
     if not c.in_transaction: raise ValueError('Write transaction required')
     if c.execute("SELECT 1 FROM recovery_production_jobs WHERE project_id=? AND status='RUNNING'",(pid,)).fetchone():
@@ -70,6 +70,8 @@ def adopt(c, pid, old, old_doc, assets, draft, pin, reviewer, note, now):
             raise ValueError('Unaffected scene changed')
     new = {k:doc[k] for k in ('project_id','scene_snapshot_sha256','voice','scene_timing','sample_count','duration_ms','timing','owner_voice_rights_attested')}
     new.update(wav_sha256=digest(wav),captions_sha256=digest(captions),reviewer=reviewer,note=note,owner_listening_review_required=False,owner_listening_attested=True,publication_authorized=False,supersedes_receipt_sha256=prior,correction_candidate_sha256=pin)
+    from . import recovery_caption_delivery as caption_delivery
+    new.update(caption_delivery.check_adoption(old_doc,old['captions'],doc,captions,captions_confirmed))
     return switch(c,pid,old,assets,draft,new,wav,captions,now)
 
 

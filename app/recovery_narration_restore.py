@@ -30,6 +30,8 @@ def restore(c, pid, old, old_doc, assets, draft, target, reviewer, note, now):
     except (KeyError,TypeError,UnicodeError) as exc:
         raise ValueError('Invalid historical narration') from exc
     new.update(reviewer=reviewer,note=note,owner_voice_rights_attested=True,owner_listening_attested=True,owner_listening_review_required=False,publication_authorized=False,supersedes_receipt_sha256=old['receipt_sha256'],restored_from_receipt_sha256=target)
+    for key in ('caption_revision','caption_timing','source_captions_sha256'):
+        if key in doc:new[key]=doc[key]
     return switch(c,pid,old,assets,draft,new,wav,captions,now)
 
 

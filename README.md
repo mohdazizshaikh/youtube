@@ -1,3 +1,7 @@
+# ViralOS — R026 correction-aware captions and private delivery (development candidate)
+
+Spoken-text correction preserves saved caption text and proportionally retimes cues inside measured scenes. Explicit caption review is required for new correction adoption. Download the exact current draft with SRT, WebVTT and integrity manifest from the timeline. See [R026 tracker](docs/RECOVERY_INTEGRATION_R026.md).
+
 # ViralOS — R025 measured timeline and editable caption studio (development candidate)
 
 Inspect exact current narration/video, seek measured scenes, edit scene-bounded caption text and timing and save reviewed revisions with unchanged audio and preserved history. Captions remain separate SRT/WebVTT, not burned into MP4. See [R025 tracker](docs/RECOVERY_INTEGRATION_R025.md).

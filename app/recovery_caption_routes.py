@@ -38,6 +38,15 @@ def register(app):
             except (ValueError,KeyError,TypeError):r.fail('Unsupported or damaged caption timeline')
             return {'receipt_sha256':row['receipt_sha256'],'duration_ms':doc['duration_ms'],'scenes':bounds,'cues':cues,'missing_scene_ids':view['missing_scene_ids'],'draft_receipt_sha256':view['draft_receipt_sha256'],'publication_authorized':False}
 
+    @app.get(root+'/delivery/{narration_pin}/{draft_pin}')
+    def delivery(project_id:str,narration_pin:str,draft_pin:str):
+        from . import recovery_caption_delivery as package
+        with db.read() as c:
+            c.execute('BEGIN');view,row,doc,_,draft=visuals.state(c,project_id)
+            try:raw=package.delivery(project_id,view,row,doc,draft,narration_pin,draft_pin)
+            except (ValueError,KeyError,TypeError):r.fail('Current draft or caption delivery integrity changed; reload timeline')
+        return Response(raw,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-caption-delivery.zip"'})
+
     @app.post(root+'/captions')
     def edit(project_id:str,body:Edit,response:Response):
         response.headers['Cache-Control']='no-store'

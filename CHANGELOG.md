@@ -1,3 +1,7 @@
+# 2026-12-16 — R026 correction-aware captions and private delivery
+
+- Preserve and retime saved caption cues in correction candidates; recompute on adoption, require explicit caption review, retain historical caption metadata, and package pinned draft MP4 with SRT/WebVTT and SHA-256 manifest. 45 isolated tests passed (19 new + 26 R025). Full staged integration pending; subtitles remain sidecars.
+
 # 2026-12-16 — R025 measured audio–visual timeline and editable captions
 
 - Add measured scene navigation, pinned audio/video playback, editable caption text and timing, SRT/WebVTT conversion, and explicit caption revision adoption through the existing archive/switch transaction. 26 isolated core tests passed; route compilation and JS syntax passed. No word alignment, embedded captions or full staged acceptance claimed.

@@ -1,3 +1,7 @@
+## Recovery checkpoint R026 — 16 December 2026 (IST)
+
+[R026 tracker](RECOVERY_INTEGRATION_R026.md): correction-aware subtitle persistence, proportional retiming and exact private draft delivery implemented in source; 45 isolated caption tests pass (19 new + 26 R025). R025 baseline f55f385e. Full correction adoption/API/browser acceptance, embedded subtitles, genuine word alignment and professional voices remain open. No broad package accepted.
+
 ## Recovery checkpoint R025 — 16 December 2026 (IST)
 
 [R025 tracker](RECOVERY_INTEGRATION_R025.md): measured scene timeline, playback, editable scene-bounded caption cues and explicit revision adoption implemented in source; 26 isolated core tests pass. R024 baseline 7639c7fa. Real staged API/browser acceptance, caption render embedding, correction-aware carry-forward and genuine alignment remain open. No broad package accepted.

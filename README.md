@@ -1,3 +1,7 @@
+# ViralOS — R022 Workbench correction management and clone upgrade (development candidate)
+
+Stage, download, explicitly review and adopt persistent narration corrections from the local Workbench. The stopped-runtime clone upgrade now recognizes exact R010/R012/R013/R016 ledgers and targets R021. See [R022 tracker](docs/RECOVERY_INTEGRATION_R022.md).
+
 # ViralOS — R021 persistent reviewed narration correction (development candidate)
 
 New isolated runtime API stages and downloads exact corrections, then adopts reviewed candidates atomically with media history and stale-job cancellation. Existing R016 databases require a future verified upgrade. See [R021 tracker](docs/RECOVERY_INTEGRATION_R021.md).

@@ -1,4 +1,4 @@
-"""Clone a stopped R010/R012/R013 staged runtime to the current verified code/schema.
+"""Clone a stopped R010/R012/R013/R016 staged runtime to the R021 schema.
 Only SQLite contents are migrated; external paths and owner configuration are not copied.
 """
 import argparse
@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 from tools.build_recovery_runtime import ROOT, INCREMENT_PIN, build, check, rows, schema, digest, apply_r013
+from tools.recovery_upgrade_plan import plan
 
 
 def tables(c):
@@ -54,22 +55,25 @@ def upgrade(source, increment, output, *, source_stopped=False):
         receipt = build(baseline,increment,output,reference_r012=True)
         try:
             expected = receipt['recovery_migrations']; old = prior.get('recovery_migrations')
-            needs_pipeline = old == {k:v for k,v in expected.items() if k!='R012'}
             r013_pin=digest((output/'sql/recovery/R013_large_visuals.sql').read_bytes())
-            already_r013=old == {**expected,'R013':r013_pin}
-            if (old != expected and not needs_pipeline and not already_r013) or prior.get('migrations') != receipt['migrations']:
-                raise ValueError('Unknown migration history; only exact R010/R012/R013 schemas supported')
+            r016_pin=digest((output/'sql/recovery/R016_render_versions.sql').read_bytes())
+            r021_pin=digest((output/'sql/recovery/R021_narration_versions.sql').read_bytes())
+            from_version,needs_pipeline,already_r013,already_r016=plan(expected,old,r013_pin,r016_pin)
+            if prior.get('migrations') != receipt['migrations']:
+                raise ValueError('Unknown recovered migration history')
             with closing(sqlite3.connect(output/'runtime.sqlite')) as reference:
                 ledger = reference.execute('SELECT version,checksum_sha256 FROM schema_migrations ORDER BY version').fetchall()
                 if needs_pipeline:
                     reference.execute('DROP TABLE recovery_pipeline_steps')
                 if already_r013:
                     reference.execute('PRAGMA foreign_keys=ON');apply_r013(reference,output)
+                if already_r016:reference.executescript((output/'sql/recovery/R016_render_versions.sql').read_text(encoding='utf8'))
                 old_schema = schema(reference)
                 if needs_pipeline:reference.executescript((output/'sql/recovery/R012_pipeline.sql').read_text(encoding='utf8'))
                 if not already_r013:
                     reference.execute('PRAGMA foreign_keys=ON');apply_r013(reference,output)
-                reference.executescript((output/'sql/recovery/R016_render_versions.sql').read_text(encoding='utf8'))
+                if not already_r016:reference.executescript((output/'sql/recovery/R016_render_versions.sql').read_text(encoding='utf8'))
+                reference.executescript((output/'sql/recovery/R021_narration_versions.sql').read_text(encoding='utf8'))
                 target_schema=schema(reference)
             with closing(sqlite3.connect(snapshot)) as c:
                 if schema(c)!=old_schema or c.execute('SELECT version,checksum_sha256 FROM schema_migrations ORDER BY version').fetchall()!=ledger:
@@ -81,17 +85,19 @@ def upgrade(source, increment, output, *, source_stopped=False):
                 if rows(c,names)!=before:
                     raise ValueError('Migration changed existing rows or produced unexpected schema')
                 if not already_r013:apply_r013(c,output)
-                c.executescript((output/'sql/recovery/R016_render_versions.sql').read_text(encoding='utf8'))
+                if not already_r016:c.executescript((output/'sql/recovery/R016_render_versions.sql').read_text(encoding='utf8'))
+                c.executescript((output/'sql/recovery/R021_narration_versions.sql').read_text(encoding='utf8'))
                 check(c)
                 if schema(c)!=target_schema:raise ValueError('Unexpected target schema')
                 if rows(c,names)!=before:raise ValueError('Upgrade changed prior rows')
                 receipt['schema_sha256']=schema(c)
                 receipt['recovery_migrations']['R013']=r013_pin
-                receipt['recovery_migrations']['R016']=digest((output/'sql/recovery/R016_render_versions.sql').read_bytes())
+                receipt['recovery_migrations']['R016']=r016_pin
+                receipt['recovery_migrations']['R021']=r021_pin
                 c.commit()
                 with closing(sqlite3.connect(output/'runtime.sqlite')) as target:
                     c.backup(target)
-            receipt.update(baseline_tables=prior['baseline_tables'],baseline_rows=prior['baseline_rows'],upgrade={'from':'R010' if needs_pipeline else 'R013' if already_r013 else 'R012','preserved_tables':len(names),'preserved_rows':sum(v[0] for v in before.values()),'source_snapshot_preserved':True,'external_files_copied':False})
+            receipt.update(baseline_tables=prior['baseline_tables'],baseline_rows=prior['baseline_rows'],upgrade={'from':from_version,'preserved_tables':len(names),'preserved_rows':sum(v[0] for v in before.values()),'source_snapshot_preserved':True,'external_files_copied':False})
             (output/'runtime.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf8')
             return receipt
         except BaseException:

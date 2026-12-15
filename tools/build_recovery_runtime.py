@@ -72,6 +72,7 @@ def build(source, increment, output, *, reference_r012=False):
         (output/'app/static').mkdir()
         shutil.copyfile(ROOT/'app/static/recovery_runtime.html', output/'app/static/recovery_runtime.html')
         shutil.copyfile(ROOT/'app/static/recovery_runtime.js', output/'app/static/recovery_runtime.js')
+        shutil.copyfile(ROOT/'app/static/recovery_narration_versions.js', output/'app/static/recovery_narration_versions.js')
         for f in (ROOT/'sql').glob('*.sql'):
             shutil.copyfile(f, output/'sql'/f.name)
         for name in sorted(manifest):

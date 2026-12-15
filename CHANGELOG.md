@@ -1,3 +1,7 @@
+# 2026-12-15 — R022 Workbench correction management and clone upgrade
+
+- Connect persistent correction staging, history downloads, exact candidate adoption and stale-project response checks to Workbench. Extend stopped-runtime clone upgrade through R016 to R021 while retaining prior-row and trusted-schema verification. 30 isolated Python cases passed; new JavaScript syntax checked. Full clone/browser execution pending.
+
 # 2026-12-15 — R021 persistent narration correction
 
 - Add immutable candidate/narration/invalidated-asset storage, explicit correction adoption API, historical audio/caption downloads, transactional dependent draft invalidation and queued job/checkpoint cancellation. 20 isolated cases passed (8 new and 12 R020 regression). Fresh staged builder integration only; clone upgrade, Workbench controls, full runtime and browser validation pending.

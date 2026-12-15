@@ -1,3 +1,7 @@
+## Recovery checkpoint R022 — 15 December 2026
+
+[R022 tracker](RECOVERY_INTEGRATION_R022.md): Workbench candidate/history/adoption controls and R016-to-R021 clone upgrade integration implemented. 30 isolated Python cases passed, including 10 new ledger cases; JS syntax passed. R021 baseline b1b005f0. Full actual clone and browser integration, historical restoration and visual reassignment remain open. No broad package accepted.
+
 ## Recovery checkpoint R021 — 15 December 2026
 
 [R021 tracker](RECOVERY_INTEGRATION_R021.md): persistent correction candidates and atomic adoption API with old media preserved; 20 isolated cases passed (8 new and 12 prior regression). R020 baseline 19dffbb7. Fresh staged schema integrated; existing database upgrade, Workbench adoption/restore controls, full runtime/browser and acceptance remain open. No broad package accepted.

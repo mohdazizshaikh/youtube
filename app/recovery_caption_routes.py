@@ -1,4 +1,6 @@
 """R025 local measured timeline and reviewed caption revision routes."""
+import base64
+import binascii
 import subprocess
 from fastapi import Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
@@ -24,6 +26,15 @@ class Edit(r.Command):
 
 class WordTiming(r.Command):
     scene_index: StrictInt = Field(ge=0,le=99)
+    reference_text: str | None = Field(default=None,min_length=1,max_length=900)
+
+
+class DubScene(r.Command):
+    scene_index: StrictInt = Field(ge=0,le=99)
+    target_locale: str = Field(min_length=5,max_length=5)
+    reviewed_text: str = Field(min_length=1,max_length=900)
+    voice_rights_confirmed: StrictBool
+    wav_base64: str = Field(min_length=4,max_length=4*((5760064+2)//3))
 
 
 def current(c,pid,pin):
@@ -41,7 +52,7 @@ def register(app):
             c.execute('BEGIN');view,row,doc,_,_=visuals.state(c,project_id)
             try:bounds=timeline.scene_bounds(doc);cues=timeline.read_srt(doc,row['captions'])
             except (ValueError,KeyError,TypeError):r.fail('Unsupported or damaged caption timeline')
-            return {'receipt_sha256':row['receipt_sha256'],'duration_ms':doc['duration_ms'],'scenes':bounds,'cues':cues,'missing_scene_ids':view['missing_scene_ids'],'draft_receipt_sha256':view['draft_receipt_sha256'],'publication_authorized':False}
+            return {'receipt_sha256':row['receipt_sha256'],'duration_ms':doc['duration_ms'],'sample_rate':doc['voice']['sample_rate'],'locale':doc['voice']['locale'],'scenes':bounds,'cues':cues,'missing_scene_ids':view['missing_scene_ids'],'draft_receipt_sha256':view['draft_receipt_sha256'],'publication_authorized':False}
 
     @app.get(root+'/delivery/{narration_pin}/{draft_pin}')
     def delivery(project_id:str,narration_pin:str,draft_pin:str):
@@ -71,7 +82,7 @@ def register(app):
 
     @app.post(root+'/word-timing')
     def word_timing(project_id:str,body:WordTiming,response:Response):
-        from . import recovery_word_timing as words
+        from . import recovery_word_timing as words, recovery_speech_review as review
         from .recovery_scene_audio import scene_clip
         import wave
         response.headers['Cache-Control']='no-store'
@@ -87,12 +98,36 @@ def register(app):
                     clip=scene_clip(row['wav'],doc,body.scene_index)
                     locale=doc['voice']['locale']
                 except (ValueError,KeyError,TypeError):r.fail('Scene audio or timing unavailable')
-            try:result=words.infer(clip,scene,locale)
+            try:
+                if body.reference_text is not None:review.reference_tokens(body.reference_text)
+                result=words.infer(clip,scene,locale)
+                if body.reference_text is not None:
+                    result['reference_review']=review.compare(body.reference_text,result['words'],scene)
             except (ValueError,KeyError,TypeError,AttributeError,OSError,OverflowError,EOFError,wave.Error,subprocess.SubprocessError):
                 r.fail('Local word timing unavailable or invalid; check administrator model configuration')
             with db.read() as c:
                 c.execute('BEGIN');current(c,project_id,body.expected_snapshot_sha256)
             return {**result,'scene_id':scene['scene_id'],'narration_receipt_sha256':body.expected_snapshot_sha256,'scene_wav_sha256':timeline.sha(clip)}
+
+    @app.post(root+'/dub-scene')
+    def dub_scene(project_id:str,body:DubScene):
+        from . import recovery_speech_review as review
+        from .recovery_scene_audio import scene_clip
+        if not body.owner_confirmed or not body.voice_rights_confirmed:
+            r.fail('Explicit owner and dubbed voice rights confirmation required')
+        with worker_lock():
+            with db.read() as c:
+                c.execute('BEGIN');row,doc=current(c,project_id,body.expected_snapshot_sha256)
+                try:
+                    timeline.scene_bounds(doc)
+                    scene_clip(row['wav'],doc,body.scene_index)
+                    media=base64.b64decode(body.wav_base64,validate=True)
+                    raw=review.dub_candidate(media,doc,body.expected_snapshot_sha256,body.scene_index,body.target_locale,body.reviewed_text,body.reviewer,body.note)
+                except (ValueError,KeyError,TypeError,OverflowError,binascii.Error):
+                    r.fail('Dub scene rejected; verify PCM format, language, duration and reviewed text')
+            with db.read() as c:
+                c.execute('BEGIN');current(c,project_id,body.expected_snapshot_sha256)
+        return Response(raw,media_type='application/zip',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-dub-scene.zip"'})
 
     @app.post(root+'/captions')
     def edit(project_id:str,body:Edit,response:Response):

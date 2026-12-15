@@ -1,3 +1,7 @@
+# ViralOS — R030 speech review and dubbed-scene preparation (development candidate)
+
+Compare local ASR word results to a supplied spoken reference, preserve reference text on an exact normalized match, and prepare alternate-language PCM scene candidates with exact duration and provenance. See [R030 tracker](docs/RECOVERY_INTEGRATION_R030.md).
+
 # ViralOS — R029 local speech word-time suggestions (development candidate)
 
 Optional administrator-configured local Faster-Whisper inference proposes word timestamps and scene caption groups for manual review. Model weights and dependency are not bundled; no forced alignment or professional TTS acceptance claimed. See [R029 tracker](docs/RECOVERY_INTEGRATION_R029.md).

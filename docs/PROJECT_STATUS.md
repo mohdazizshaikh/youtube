@@ -1,3 +1,7 @@
+## Recovery checkpoint R030 — 16 December 2026 (IST)
+
+[R030 tracker](RECOVERY_INTEGRATION_R030.md): reference-aware ASR review and private alternate-language scene PCM preparation integrated at source level; 98 isolated cases passed. R029 baseline 48cb600c. Actual ASR, professional TTS, forced alignment, dubbed-track assembly and staged API/browser acceptance remain open. Existing app/localized_narration.py dependency absent from Git tree; authentic recovery required. No broad package accepted.
+
 ## Recovery checkpoint R029 — 16 December 2026 (IST)
 
 [R029 tracker](RECOVERY_INTEGRATION_R029.md): local ASR adapter and scene word-time suggestions integrated at source level; 80 isolated tests passed. R028 baseline 5d848cbb. Faster-Whisper and weights absent locally; actual acoustic inference, forced alignment, professional TTS and staged API/browser acceptance remain open. No broad package accepted.

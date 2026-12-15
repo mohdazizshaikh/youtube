@@ -3,11 +3,11 @@
   const el=id=>document.getElementById(id);
   const root=()=>'/api/recovery/projects/'+encodeURIComponent(el('project').value);
   const audio=el('timeline-audio'),video=el('timeline-video');
-  let epoch=0,data=null,groups=[];
+  let epoch=0,data=null,groups=[];const dubUrls=new Set();
   const active=()=>el('timeline-mode').value==='video'?video:audio;
   function stop(player){player.pause();player.removeAttribute('src');player.replaceChildren();player.load();}
   function disarm(){el('timeline-confirm').checked=false;el('confirm-owner').checked=false;}
-  function reset(){epoch++;data=null;groups=[];for(const id of ['timeline-embedded','timeline-delivery']){el(id).hidden=true;el(id).removeAttribute('href');}stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;for(const id of ['timeline-bars','timeline-cues','timeline-live','timeline-clock','timeline-result'])el(id).replaceChildren();el('timeline-confirm').checked=false;}
+  function reset(){epoch++;for(const url of dubUrls)URL.revokeObjectURL(url);dubUrls.clear();data=null;groups=[];for(const id of ['timeline-embedded','timeline-delivery']){el(id).hidden=true;el(id).removeAttribute('href');}stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;for(const id of ['timeline-bars','timeline-cues','timeline-live','timeline-clock','timeline-result'])el(id).replaceChildren();el('timeline-confirm').checked=false;}
   const cue=row=>({scene_id:row.scene.scene_id,start_ms:row.start.valueAsNumber,end_ms:row.end.valueAsNumber,text:row.text.value});
   const allCues=()=>groups.flatMap(group=>group.rows.map(cue));
   function tick(){if(!data)return;const ms=Math.floor(active().currentTime*1000);const group=groups.find(g=>g.scene.start_ms<=ms&&ms<g.scene.end_ms);for(const g of groups)g.bar.setAttribute('aria-current',g===group?'true':'false');const current=group?.rows.map(cue).find(c=>c.start_ms<=ms&&ms<c.end_ms);el('timeline-live').textContent=current?.text||'';el('timeline-clock').textContent=(ms/1000).toFixed(2)+' / '+(data.duration_ms/1000).toFixed(2)+' s';}
@@ -27,23 +27,47 @@
     }
   }
   function wordTools(group,index,field){
+    const label=document.createElement('label'),reference=document.createElement('textarea');reference.rows=2;reference.maxLength=900;label.append(document.createTextNode('Optional reviewed spoken reference (not automatically the saved captions) '),reference);field.append(label);
     const output=document.createElement('pre'),apply=button(field,'Use suggested cues (replace this scene draft)',()=>{});
     apply.disabled=true;let proposal=null,sequence=0;
+    reference.oninput=()=>{sequence++;proposal=null;apply.disabled=true;output.textContent='';disarm();};
     const analyze=button(field,'Analyze actual scene speech (local model)',()=>run(analyze,async()=>{
       if(!data||!el('confirm-owner').checked)throw Error('Confirm owner review before local speech analysis');
       const ticket=epoch,request=++sequence,path=root(),pin=data.receipt_sha256;
       proposal=null;apply.disabled=true;output.textContent='';
-      const body={expected_snapshot_sha256:pin,scene_index:index,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true};
+      const body={expected_snapshot_sha256:pin,scene_index:index,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true,reference_text:reference.value.trim()||null};
       disarm();
       const result=await api(path+'/timeline/word-timing',body);
       if(ticket!==epoch||request!==sequence||path!==root()||data?.receipt_sha256!==pin)return;
       if(result.narration_receipt_sha256!==pin||result.scene_id!==group.scene.scene_id)throw Error('Word suggestion binding changed');
-      proposal=result.cues;output.textContent=JSON.stringify(result,null,2);apply.disabled=false;
+      proposal=result.reference_review?result.reference_review.reference_cues:result.cues;output.textContent=JSON.stringify(result,null,2);apply.disabled=!proposal;if(result.reference_review&&!proposal)fail('Reference differs from recognized speech. Review the reported word errors; no reference cue import offered.');
     }));
     apply.onclick=()=>{if(!proposal||!data)return;if(allCues().length-group.rows.length+proposal.length>500){fail('Maximum 500 cues');return;}renderGroup(group,proposal);proposal=null;apply.disabled=true;change();fail('Unsaved ASR suggestions loaded. Verify recognized text against original script and audio before saving.');};
     field.append(output);
   }
-  function sceneRow(scene,i){const bar=button(el('timeline-bars'),String(i+1),()=>{active().currentTime=scene.start_ms/1000;tick();});bar.style.flexBasis=((scene.end_ms-scene.start_ms)/data.duration_ms*100)+'%';bar.title='Scene '+(i+1)+' — '+(scene.end_ms-scene.start_ms)+' ms';bar.setAttribute('aria-label','Seek to '+bar.title);const field=document.createElement('fieldset'),legend=document.createElement('legend'),container=document.createElement('div');legend.textContent='Scene '+(i+1)+' | '+scene.start_ms+'–'+scene.end_ms+' ms | '+(data.missing_scene_ids.includes(scene.scene_id)?'Visual missing':'Visual assigned');field.append(legend,container);el('timeline-cues').append(field);const group={scene,bar,container,rows:[]};groups.push(group);renderGroup(group,data.cues.filter(c=>c.scene_id===scene.scene_id));wordTools(group,i,field);}
+  function dubTools(group,index,field){
+    const section=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Prepare alternate-language scene audio';section.append(legend);
+    const add=(name,node)=>{const l=document.createElement('label');l.append(document.createTextNode(name+' '),node);section.append(l);};
+    const locale=document.createElement('select');for(const [value,label] of (data.locale==='hi-IN'?[['en-IN','English (India)'],['en-US','English (US)']]:[['hi-IN','Hindi']])){const o=document.createElement('option');o.value=value;o.textContent=label;locale.append(o);}add('Dub language',locale);
+    const text=document.createElement('textarea');text.maxLength=900;text.rows=2;add('Reviewed translated spoken text (supplied by you)',text);
+    const file=document.createElement('input');file.type='file';file.accept='.wav,audio/wav';add('Mono PCM16 WAV at '+data.sample_rate+' Hz, no longer than '+(group.scene.end_ms-group.scene.start_ms)/1000+' s',file);
+    const rights=document.createElement('input');rights.type='checkbox';rights.style.width='auto';add('I confirm rights to this exact voice recording and reviewed its translation',rights);
+    const result=document.createElement('div');let revision=0,url=null;
+    function invalidate(){revision++;rights.checked=false;disarm();if(url){URL.revokeObjectURL(url);dubUrls.delete(url);url=null;}result.replaceChildren();}
+    for(const node of [locale,text,file])node.addEventListener('input',invalidate);
+    const create=button(section,'Prepare private dubbed-scene ZIP',()=>run(create,async()=>{
+      const selected=file.files[0];if(!data||!selected||selected.size>5760064||!text.value.trim()||!rights.checked||!el('confirm-owner').checked)throw Error('Select a bounded WAV, reviewed translation, and confirm owner and voice rights');
+      const ticket=epoch,path=root(),pin=data.receipt_sha256,version=++revision;
+      const body={expected_snapshot_sha256:pin,scene_index:index,target_locale:locale.value,reviewed_text:text.value,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true,voice_rights_confirmed:true};
+      rights.checked=false;disarm();if(url){URL.revokeObjectURL(url);dubUrls.delete(url);url=null;}result.replaceChildren();
+      const bytes=new Uint8Array(await selected.arrayBuffer());if(ticket!==epoch||version!==revision||path!==root())return;let encoded='';for(let i=0;i<bytes.length;i+=16384)encoded+=String.fromCharCode(...bytes.subarray(i,i+16384));body.wav_base64=btoa(encoded);
+      const response=await fetch(path+'/timeline/dub-scene',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+      if(!response.ok){const error=await response.json();throw Error(typeof error.detail==='string'?error.detail:'Dub preparation failed');}
+      const blob=await response.blob();if(ticket!==epoch||version!==revision||path!==root()||data?.receipt_sha256!==pin)return;
+      url=URL.createObjectURL(blob);dubUrls.add(url);const a=document.createElement('a');a.href=url;a.download='private-dub-scene.zip';a.textContent='Download prepared scene WAV and receipt (not adopted)';result.append(a);
+    }));section.append(result);field.append(section);
+  }
+  function sceneRow(scene,i){const bar=button(el('timeline-bars'),String(i+1),()=>{active().currentTime=scene.start_ms/1000;tick();});bar.style.flexBasis=((scene.end_ms-scene.start_ms)/data.duration_ms*100)+'%';bar.title='Scene '+(i+1)+' — '+(scene.end_ms-scene.start_ms)+' ms';bar.setAttribute('aria-label','Seek to '+bar.title);const field=document.createElement('fieldset'),legend=document.createElement('legend'),container=document.createElement('div');legend.textContent='Scene '+(i+1)+' | '+scene.start_ms+'–'+scene.end_ms+' ms | '+(data.missing_scene_ids.includes(scene.scene_id)?'Visual missing':'Visual assigned');field.append(legend,container);el('timeline-cues').append(field);const group={scene,bar,container,rows:[]};groups.push(group);renderGroup(group,data.cues.filter(c=>c.scene_id===scene.scene_id));wordTools(group,i,field);dubTools(group,i,field);}
   function updateEmbedded(){const link=el('timeline-embedded');if(!data?.draft_receipt_sha256){link.hidden=true;link.removeAttribute('href');return;}link.href=root()+'/timeline/embedded/'+encodeURIComponent(data.receipt_sha256)+'/'+encodeURIComponent(data.draft_receipt_sha256)+'/'+encodeURIComponent(el('timeline-caption-language').value);link.hidden=false;}
   async function load(){reset();const ticket=epoch,path=root(),result=await api(path+'/timeline');if(ticket!==epoch||path!==root())return;data=result;const pin=encodeURIComponent(data.receipt_sha256);audio.src=path+'/timeline/'+pin+'/narration.wav';if(data.draft_receipt_sha256){video.src=path+'/visuals/preview/'+encodeURIComponent(data.draft_receipt_sha256)+'/draft.mp4';const track=document.createElement('track');track.kind='subtitles';track.label='Saved captions';track.src=path+'/timeline/'+pin+'/captions.vtt';video.append(track);el('timeline-mode').options[1].disabled=false;const link=el('timeline-delivery');link.href=path+'/timeline/delivery/'+pin+'/'+encodeURIComponent(data.draft_receipt_sha256);link.hidden=false;updateEmbedded();}data.scenes.forEach(sceneRow);tick();}
   el('timeline-caption-language').addEventListener('change',updateEmbedded);el('project').addEventListener('change',reset);

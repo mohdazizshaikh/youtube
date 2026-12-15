@@ -1,0 +1,16 @@
+# R030 — Reference speech review and alternate-language scene preparation (16 December 2026 IST)
+
+Development candidate based on 48cb600c933941bb79f16e937ae898a63d936968.
+
+## Delivered
+- Optional reviewed spoken reference (max 900 characters) on existing pinned scene word-timing analysis. Compare whitespace tokens normalized with NFC, case folding and punctuation removal, calculate Levenshtein substitution/deletion/insertion counts and WER (may exceed 100%). This measures agreement with the supplied reference, not objective accuracy or forced alignment. No reference cue import when normalized tokens differ. On complete one-to-one match preserve reference token spelling and punctuation and use ASR-estimated word intervals, grouping via R029. The existing no-reference ASR suggestions remain available.
+- POST /api/recovery/projects/{project_id}/timeline/dub-scene accepts owner-supplied alternate Hindi/English reviewed translated text and a base64 mono PCM16 WAV at the active narration sample rate. Verify exact active narration receipt and selected scene PCM, owner and voice rights, bounded 60-second scene and 5,760,064-byte input. Reject overlong, silent, truncated, invalid format or same-language clips. Pad shorter clips with zero samples to exactly fit the measured scene without speeding up, truncating or changing the provided PCM. Return private WAV + JSON ZIP with source/output SHA-256, target locale, measured sample range, padding, review and publication=false. No automatic translation, inference, persistence, audio mux or original-media mutation.
+- Workbench reference input, report and exact-match-only import; scene dubbing controls for target language, reviewed text, local WAV, explicit rights and private ZIP. Project changes revoke downloads and reject stale response display. Existing caption revision path unchanged.
+- New core uses Python standard library and R029; no new schema or external requests.
+
+## Verification
+Python 3.13.5 isolated workspace: 98 passed in 2.67s (18 new, 80 prior R025–R029). Tests cover reference match/error counts, five invalid references, sample-exact PCM padding and seven invalid clip cases. Includes prior actual FFmpeg synthetic mux tests. New core and test Git blob IDs matched local bytes. No actual ASR/TTS, full runtime API or browser verification. Integration source edited against pinned Git files.
+- Direct clone DNS failed. Recursive Git tree at R029 (not truncated) and direct contents lookup confirm app/localized_narration.py is absent; recovery_narration imports it. Original Increment 093 archive unavailable in local workspace. Do not guess original implementation; recover authentic original source. faster_whisper and piper unavailable locally, model weights not present.
+
+## Next
+Recover missing original source and authentic staged runtime, provision licensed professional voice and speech models, actual multilingual inference and quality acceptance, transcript-conditioned forced alignment, full-project alternate audio assembly and selectable audio mux. Owner must verify translation, audio and meaning; a padded candidate is not validated speech or a released dub. Stable main unchanged. All 55 historical classifications preserved; no production-ready claim.

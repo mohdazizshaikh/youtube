@@ -1,3 +1,7 @@
+# 2026-12-16 — R030 reference-aware speech review and dubbed-scene preparation
+
+- Add reference word error rate, exact normalized reference cue suggestions, owner-supplied Hindi/English PCM scene duration fitting and private hash-bound ZIP, and timeline API/controls. 98 isolated Python cases passed (18 new, 80 prior); real ASR/TTS and staged UI/API acceptance remain open. Missing original localized_narration module confirmed in Git tree.
+
 # 2026-12-16 — R029 local ASR word-time suggestions
 
 - Add optional offline-configured Faster-Whisper CPU adapter, model fingerprint, bounded scene inference, word timestamp validation, speech-based cue grouping and manual suggestion import into timeline. 80 focused Python cases pass (15 new, 65 prior). Model inference and staged UI/API acceptance remain unverified.

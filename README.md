@@ -1,3 +1,7 @@
+# ViralOS — R033 optional alternate-language audio mixer (development candidate)
+
+Apply bounded voice/music gain, RMS-triggered ducking and sample-peak protection to the alternate track, keeping dry narration and original video/audio intact. See [R033 tracker](docs/RECOVERY_INTEGRATION_R033.md).
+
 # ViralOS — R032 bilingual audio and subtitle delivery (development candidate)
 
 Optional integrated MP4 export adds two selectable subtitle tracks to the verified dual-audio derivative, preserving all audio and video packets. See [R032 tracker](docs/RECOVERY_INTEGRATION_R032.md).

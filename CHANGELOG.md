@@ -1,3 +1,7 @@
+# 2026-12-16 — R033 alternate-language audio mixer
+
+- Add optional PCM narration gain, licensed separate music bed, RMS-based ducking, bounded peak normalization and clipping protection; retain dry WAV and export mixed alternate track with provenance. 132 focused tests passed (15 new + 117 previous), including real mixed multilingual FFmpeg delivery. Full staged/browser acceptance pending.
+
 # 2026-12-16 — R032 bilingual selectable subtitle tracks
 
 - Add verified bilingual mov_text tracks to dual-audio MP4 export, round-trip both subtitle streams, compare all video/audio packet hashes and timestamps, and retain original/alternate SRT/WebVTT in the delivery ZIP. 117 focused tests passed (7 new + 110 prior). Full staged/browser acceptance pending.

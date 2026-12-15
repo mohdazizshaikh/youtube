@@ -37,7 +37,19 @@ class DubScene(r.Command):
     wav_base64: str = Field(min_length=4,max_length=4*((5760064+2)//3))
 
 
+class DubMix(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    voice_db: StrictInt = Field(default=0,ge=-18,le=12)
+    music_db: StrictInt = Field(default=-18,ge=-36,le=0)
+    duck_db: StrictInt = Field(default=-12,ge=-24,le=0)
+    normalize: StrictBool = False
+    music_base64: str | None = Field(default=None,min_length=4,max_length=4*((28865536+2)//3))
+    music_rights_confirmed: StrictBool = False
+    music_attribution: str | None = Field(default=None,min_length=5,max_length=500)
+
+
 class DubProject(r.Command):
+    mix: DubMix | None = None
     embed_bilingual_subtitles: StrictBool = False
     target_locale: str = Field(min_length=5,max_length=5)
     scene_archives: list[str] = Field(min_length=1,max_length=100)
@@ -144,6 +156,8 @@ def register(app):
         from .recovery_scene_audio import scene_clip
         if not body.owner_confirmed or not body.voice_rights_confirmed or not body.listening_confirmed:
             r.fail('Fresh owner, voice rights and complete listening review required')
+        if body.mix and body.mix.music_base64 is not None and (not body.mix.music_rights_confirmed or not body.mix.music_attribution or len(body.mix.music_attribution.strip())<5):
+            r.fail('Confirm music rights and attribution for the exact supplied recording')
         if body.embed_bilingual_subtitles and not body.draft_receipt_sha256:
             r.fail('Bilingual embedded subtitles require a current draft')
         if sum(map(len,body.scene_archives))>4*((dub.MAX_BATCH+2)//3)+400 or any(len(x)>4*((dub.MAX_ARCHIVE+2)//3) for x in body.scene_archives):
@@ -159,8 +173,18 @@ def register(app):
                         view,narration,_,_,draft=visuals.state(c,project_id)
                         delivery.delivery(project_id,view,narration,doc,draft,body.expected_snapshot_sha256,body.draft_receipt_sha256)
                         mp4=draft['mp4']
+                alternate=files['dub.wav']
+                if body.mix:
+                    from . import recovery_dub_mixer as mixer
+                    settings=body.mix
+                    bed=base64.b64decode(settings.music_base64,validate=True) if settings.music_base64 is not None else None
+                    alternate,report=mixer.mix(alternate,bed,doc,settings.voice_db,settings.music_db,settings.duck_db,settings.normalize)
+                    files['mixed-dub.wav']=alternate
+                    if bed is not None:
+                        report.update(music_attribution=settings.music_attribution,music_rights_attested=True)
+                    manifest['mix']=report
                 if body.draft_receipt_sha256:
-                    files['dual-audio.mp4']=dub.mux(mp4,files['dub.wav'],doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                    files['dual-audio.mp4']=dub.mux(mp4,alternate,doc,body.target_locale,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
                     manifest['draft_receipt_sha256']=body.draft_receipt_sha256
                     if body.embed_bilingual_subtitles:
                         from . import recovery_multilingual_mux as multi

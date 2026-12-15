@@ -1,3 +1,7 @@
+## Recovery checkpoint R033 — 16 December 2026 (IST)
+
+[R033 tracker](RECOVERY_INTEGRATION_R033.md): alternate-language audio mixing, gain, ducking and sample-peak controls implemented; 132 focused tests pass including real mixed five-stream FFmpeg export. R032 baseline e868199a. Full staged runtime, genuine model inference, true-peak/LUFS mastering and browser acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R032 — 16 December 2026 (IST)
 
 [R032 tracker](RECOVERY_INTEGRATION_R032.md): combined dual-audio and dual-subtitle export implemented; 117 focused tests pass including actual FFmpeg mux. R031 baseline 60fa1711. Full staged runtime, actual model inference and browser acceptance remain open. No broad package accepted.

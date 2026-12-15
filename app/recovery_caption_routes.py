@@ -63,7 +63,12 @@ class Graphics(r.Command):
     graphics_confirmed: StrictBool
 
 
+class QualityControl(r.Command):
+    draft_receipt_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+
+
 class DubProject(r.Command):
+    include_quality_control: StrictBool = False
     overlays: list[Graphic] = Field(default_factory=list,max_length=8)
     graphics_confirmed: StrictBool = False
     mix: DubMix | None = None
@@ -117,6 +122,26 @@ def register(app):
                 if active['receipt_sha256']!=narration_pin or fresh['draft_receipt_sha256']!=draft_pin:
                     r.fail('Current media changed during export; reload timeline')
         return Response(raw,media_type='video/mp4',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="private-captioned-draft.mp4"','X-Narration-Receipt-SHA256':narration_pin,'X-Draft-Receipt-SHA256':draft_pin,'X-Content-SHA256':timeline.sha(raw)})
+
+    @app.post(root+'/quality-control')
+    def quality_control(project_id:str,body:QualityControl,response:Response):
+        from . import recovery_media_qc as qc, recovery_caption_delivery as package
+        response.headers['Cache-Control']='no-store'
+        if not body.owner_confirmed or not body.reviewer.strip() or len(body.note.strip())<5:
+            r.fail('Explicit owner review required for media analysis')
+        with worker_lock():
+            try:
+                with db.read() as c:
+                    c.execute('BEGIN');view,row,doc,_,draft=visuals.state(c,project_id)
+                    package.delivery(project_id,view,row,doc,draft,body.expected_snapshot_sha256,body.draft_receipt_sha256)
+                report=qc.analyze(draft['mp4'],doc,row['captions'],None,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                with db.read() as c:
+                    c.execute('BEGIN');fresh,active,_,_,_=visuals.state(c,project_id)
+                    if active['receipt_sha256']!=body.expected_snapshot_sha256 or fresh['draft_receipt_sha256']!=body.draft_receipt_sha256:
+                        r.fail('Current media changed; reload timeline')
+                return {**report,'project_id':project_id,'narration_receipt_sha256':body.expected_snapshot_sha256,'draft_receipt_sha256':body.draft_receipt_sha256,'reviewer':body.reviewer,'note':body.note}
+            except (ValueError,KeyError,TypeError,AttributeError,OSError,OverflowError,subprocess.SubprocessError):
+                r.fail('Media quality analysis failed; check current media and local tools')
 
     @app.post(root+'/graphics')
     def graphics(project_id:str,body:Graphics):
@@ -201,6 +226,8 @@ def register(app):
             r.fail('Combined graphics require a current draft and fresh graphics review')
         if body.graphics_confirmed and not body.overlays:
             r.fail('Select graphics before confirming')
+        if body.include_quality_control and not body.draft_receipt_sha256:
+            r.fail('Video quality control requires a current draft')
         if body.embed_bilingual_subtitles and not body.draft_receipt_sha256:
             r.fail('Bilingual embedded subtitles require a current draft')
         if sum(map(len,body.scene_archives))>4*((dub.MAX_BATCH+2)//3)+400 or any(len(x)>4*((dub.MAX_ARCHIVE+2)//3) for x in body.scene_archives):
@@ -243,6 +270,15 @@ def register(app):
                         files['original.vtt']=timeline.encode(doc,timeline.read_srt(doc,row['captions']),vtt=True)
                     if body.embed_bilingual_subtitles:
                         manifest['embedded_tracks']={'audio':[doc['voice']['locale'],body.target_locale],'subtitles':[doc['voice']['locale'],body.target_locale],'default_audio':'original','default_subtitles':'original'}
+                    if body.include_quality_control:
+                        from . import recovery_media_qc as qc
+                        video_files=[name for name in files if name.endswith('.mp4')]
+                        if len(video_files)!=1:raise ValueError('Expected one final video')
+                        name=video_files[0]
+                        quality=qc.analyze(files[name],doc,row['captions'],files['dub.srt'],visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                        quality.update(project_id=project_id,narration_receipt_sha256=body.expected_snapshot_sha256,draft_receipt_sha256=body.draft_receipt_sha256,media_file=name,reviewer=body.reviewer,note=body.note)
+                        files['quality-control.json']=delivery.canonical(quality)
+                        manifest['quality_control']={'file':'quality-control.json','media_sha256':quality['media_sha256'],'status':quality['status'],'warning_count':len(quality['warnings']),'publication_authorized':False}
 
                 with db.read() as c:
                     c.execute('BEGIN');current(c,project_id,body.expected_snapshot_sha256)

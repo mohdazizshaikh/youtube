@@ -1,3 +1,7 @@
+# ViralOS — R036 measured media quality control (development candidate)
+
+Analyze current draft or final multilingual delivery with decoded-media loudness, true peak, black/freeze, silence, stream timing and caption readability reports. See [R036 tracker](docs/RECOVERY_INTEGRATION_R036.md).
+
 # ViralOS — R035 unified localized multilingual delivery (development candidate)
 
 Combine reviewed scene graphics, dry or mixed alternate narration, and optional selectable bilingual subtitles in one private derivative. See [R035 tracker](docs/RECOVERY_INTEGRATION_R035.md).

@@ -1,3 +1,7 @@
+## Recovery checkpoint R036 — 16 December 2026 (IST)
+
+[R036 tracker](RECOVERY_INTEGRATION_R036.md): advisory decoded media quality control implemented; 166 focused tests pass including actual single/dual/five-stream media, silence, black/freeze and peak/timing detection. R035 baseline 645183fd. Authentic source recovery, actual professional models and full staged/browser acceptance remain open. No broad package accepted.
+
 ## Recovery checkpoint R035 — 16 December 2026 (IST)
 
 [R035 tracker](RECOVERY_INTEGRATION_R035.md): combined graphics, alternate audio/mix and optional bilingual subtitle export implemented; 151 focused tests pass including two real unified renders. R034 baseline f321dad6. Authentic source recovery, professional model inference and full staged API/browser acceptance remain open. No broad package accepted.

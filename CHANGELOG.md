@@ -1,3 +1,7 @@
+## R037 partial checkpoint
+
+R037 partial (20 December 2026): hash-bound private editorial receipt core implemented; five isolated checks passed using synthetic byte fixtures. No API/UI, authenticated review, persistent history or release gate yet. Full regression unavailable; no publication authority.
+
 # 2026-12-16 — R036 media quality control
 
 - Add local decoded-media QC with per-audio-track LUFS, dBTP, loudness range and silence, black/freeze intervals, stream timing discrepancy and caption readability warnings. Add pinned current draft analysis and optional exact final delivery quality-control.json. 166 focused tests passed (15 new + 151 prior), including five actual media tests. Full staged/browser acceptance pending.

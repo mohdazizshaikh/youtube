@@ -1,3 +1,7 @@
+## R037 partial checkpoint
+
+R037 partial (20 December 2026): hash-bound private editorial receipt core implemented; five isolated checks passed using synthetic byte fixtures. No API/UI, authenticated review, persistent history or release gate yet. Full regression unavailable; no publication authority.
+
 ## Recovery checkpoint R036 — 16 December 2026 (IST)
 
 [R036 tracker](RECOVERY_INTEGRATION_R036.md): advisory decoded media quality control implemented; 166 focused tests pass including actual single/dual/five-stream media, silence, black/freeze and peak/timing detection. R035 baseline 645183fd. Authentic source recovery, actual professional models and full staged/browser acceptance remain open. No broad package accepted.

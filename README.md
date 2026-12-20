@@ -1,3 +1,7 @@
+## R037 partial checkpoint
+
+R037 partial (20 December 2026): hash-bound private editorial receipt core implemented; five isolated checks passed using synthetic byte fixtures. No API/UI, authenticated review, persistent history or release gate yet. Full regression unavailable; no publication authority.
+
 # ViralOS — R036 measured media quality control (development candidate)
 
 Analyze current draft or final multilingual delivery with decoded-media loudness, true peak, black/freeze, silence, stream timing and caption readability reports. See [R036 tracker](docs/RECOVERY_INTEGRATION_R036.md).

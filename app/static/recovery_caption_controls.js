@@ -3,11 +3,11 @@
   const el=id=>document.getElementById(id);
   const root=()=>'/api/recovery/projects/'+encodeURIComponent(el('project').value);
   const audio=el('timeline-audio'),video=el('timeline-video');
-  let epoch=0,data=null,groups=[];const dubUrls=new Set();
+  let epoch=0,data=null,groups=[],editorialQC=null,editorialVersion=0;const dubUrls=new Set();
   const active=()=>el('timeline-mode').value==='video'?video:audio;
   function stop(player){player.pause();player.removeAttribute('src');player.replaceChildren();player.load();}
   function disarm(){el('timeline-confirm').checked=false;el('confirm-owner').checked=false;}
-  function reset(){epoch++;for(const url of dubUrls)URL.revokeObjectURL(url);dubUrls.clear();data=null;groups=[];resetGraphics();el('qc-result').replaceChildren();el('qc-run').disabled=true;el('dub-project-qc').checked=false;el('dub-project-qc').disabled=true;el('dub-project-files').value='';el('dub-mix-enable').checked=false;el('dub-mix-fields').disabled=true;el('dub-mix-voice').value='0';el('dub-mix-music').value='-18';el('dub-mix-duck').value='-12';el('dub-mix-normalize').checked=false;el('dub-mix-file').value='';el('dub-mix-rights').checked=false;el('dub-mix-attribution').value='';el('dub-project-review').checked=false;el('dub-project-video').checked=false;el('dub-project-video').disabled=true;el('dub-project-subtitles').checked=false;el('dub-project-subtitles').disabled=true;el('dub-project-graphics').checked=false;el('dub-project-graphics').disabled=true;el('dub-project-result').replaceChildren();el('dub-project-locale').replaceChildren();for(const id of ['timeline-embedded','timeline-delivery']){el(id).hidden=true;el(id).removeAttribute('href');}stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;for(const id of ['timeline-bars','timeline-cues','timeline-live','timeline-clock','timeline-result'])el(id).replaceChildren();el('timeline-confirm').checked=false;}
+  function reset(){epoch++;for(const url of dubUrls)URL.revokeObjectURL(url);dubUrls.clear();data=null;groups=[];resetGraphics();resetEditorial();el('qc-result').replaceChildren();el('qc-run').disabled=true;el('dub-project-qc').checked=false;el('dub-project-qc').disabled=true;el('dub-project-files').value='';el('dub-mix-enable').checked=false;el('dub-mix-fields').disabled=true;el('dub-mix-voice').value='0';el('dub-mix-music').value='-18';el('dub-mix-duck').value='-12';el('dub-mix-normalize').checked=false;el('dub-mix-file').value='';el('dub-mix-rights').checked=false;el('dub-mix-attribution').value='';el('dub-project-review').checked=false;el('dub-project-video').checked=false;el('dub-project-video').disabled=true;el('dub-project-subtitles').checked=false;el('dub-project-subtitles').disabled=true;el('dub-project-graphics').checked=false;el('dub-project-graphics').disabled=true;el('dub-project-result').replaceChildren();el('dub-project-locale').replaceChildren();for(const id of ['timeline-embedded','timeline-delivery']){el(id).hidden=true;el(id).removeAttribute('href');}stop(audio);stop(video);video.hidden=true;audio.hidden=false;el('timeline-mode').value='audio';el('timeline-mode').options[1].disabled=true;for(const id of ['timeline-bars','timeline-cues','timeline-live','timeline-clock','timeline-result'])el(id).replaceChildren();el('timeline-confirm').checked=false;}
   const cue=row=>({scene_id:row.scene.scene_id,start_ms:row.start.valueAsNumber,end_ms:row.end.valueAsNumber,text:row.text.value});
   const allCues=()=>groups.flatMap(group=>group.rows.map(cue));
   function tick(){if(!data)return;const ms=Math.floor(active().currentTime*1000);const group=groups.find(g=>g.scene.start_ms<=ms&&ms<g.scene.end_ms);for(const g of groups)g.bar.setAttribute('aria-current',g===group?'true':'false');const current=group?.rows.map(cue).find(c=>c.start_ms<=ms&&ms<c.end_ms);el('timeline-live').textContent=current?.text||'';el('timeline-clock').textContent=(ms/1000).toFixed(2)+' / '+(data.duration_ms/1000).toFixed(2)+' s';}
@@ -103,15 +103,48 @@
     const blob=await response.blob();if(ticket!==epoch||version!==graphicsRevision||path!==root()||data?.receipt_sha256!==pin)return;
     graphicsUrl=URL.createObjectURL(blob);dubUrls.add(graphicsUrl);const link=document.createElement('a');link.href=graphicsUrl;link.download='private-graphics.zip';link.textContent='Download rendered private graphics package';el('graphics-result').append(link);
   });
+  const editorialChecks=['full_watch','all_audio_reviewed','captions_reviewed','graphics_reviewed'];
+  function resetEditorial(){
+    editorialVersion++;editorialQC=null;
+    el('editorial-fields').disabled=true;
+    for(const key of editorialChecks)el('editorial-'+key).checked=false;
+    el('editorial-warnings').replaceChildren();
+    el('editorial-result').replaceChildren();
+  }
+  el('editorial-submit').onclick=()=>run(el('editorial-submit'),async()=>{
+    const qc=editorialQC;
+    if(!qc||!data||!el('confirm-owner').checked||editorialChecks.some(k=>!el('editorial-'+k).checked))throw Error('Confirm all review items and owner review');
+    const warnings=Array.from(el('editorial-warnings').querySelectorAll('input'));
+    if(warnings.some(x=>!x.checked))throw Error('Acknowledge every QC warning');
+    const ticket=epoch,path=root(),version=editorialVersion,pin=data.receipt_sha256,draft=data.draft_receipt_sha256;
+    const body={expected_snapshot_sha256:pin,draft_receipt_sha256:draft,media_sha256:qc.media_sha256,qc_sha256:qc.qc_sha256,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true,acknowledged_warnings:warnings.map(x=>x.value)};
+    for(const key of editorialChecks){body[key]=true;el('editorial-'+key).checked=false;}
+    for(const input of warnings)input.checked=false;
+    disarm();el('editorial-result').replaceChildren();
+    const receipt=await api(path+'/timeline/editorial-review',body);
+    if(ticket!==epoch||version!==editorialVersion||path!==root()||data?.receipt_sha256!==pin||data?.draft_receipt_sha256!==draft)return;
+    if(receipt.media_sha256!==qc.media_sha256||receipt.qc_sha256!==qc.qc_sha256||receipt.publication_authorized!==false||receipt.narration_receipt_sha256!==pin||receipt.draft_receipt_sha256!==draft)throw Error('Editorial receipt mismatch');
+    const pre=document.createElement('pre');pre.textContent=JSON.stringify(receipt,null,2);
+    const link=document.createElement('a');link.href='data:application/json;charset=utf-8,'+encodeURIComponent(pre.textContent);link.download='private-editorial-review.json';link.textContent='Download private editorial receipt';
+    el('editorial-result').append(pre,link);
+  });
   el('qc-run').onclick=()=>run(el('qc-run'),async()=>{
     if(!data?.draft_receipt_sha256||!el('confirm-owner').checked)throw Error('Load current draft and confirm owner review');
     const ticket=epoch,path=root(),pin=data.receipt_sha256,draft=data.draft_receipt_sha256;
     const body={expected_snapshot_sha256:pin,draft_receipt_sha256:draft,reviewer:el('reviewer').value,note:el('review-note').value,owner_confirmed:true};
-    disarm();el('qc-result').replaceChildren();
+    resetEditorial();const version=editorialVersion;disarm();el('qc-result').replaceChildren();
     const result=await api(path+'/timeline/quality-control',body);
     if(ticket!==epoch||path!==root()||data?.receipt_sha256!==pin||data?.draft_receipt_sha256!==draft)return;
     if(result.narration_receipt_sha256!==pin||result.draft_receipt_sha256!==draft)throw Error('Quality report version changed');
+    if(version!==editorialVersion)return;
     el('qc-result').textContent=JSON.stringify(result,null,2);
+    if(!/^[0-9a-f]{64}$/.test(result.qc_sha256)||!Array.isArray(result.warnings))throw Error('Invalid QC report');
+    editorialQC=result;
+    for(const warning of result.warnings){
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='checkbox';input.value=warning;label.append(input,document.createTextNode(' Acknowledge '+warning));el('editorial-warnings').append(label);
+    }
+    el('editorial-fields').disabled=false;
   });
   let projectDubRevision=0,projectDubUrl=null;
   function invalidateProjectDub(){projectDubRevision++;el('dub-project-review').checked=false;disarm();if(projectDubUrl){URL.revokeObjectURL(projectDubUrl);dubUrls.delete(projectDubUrl);projectDubUrl=null;}el('dub-project-result').replaceChildren();}

@@ -1,3 +1,7 @@
+## R037 Workbench checkpoint
+
+R037 Workbench follow-up: current-draft QC now enables four explicit editorial attestations, per-warning acknowledgements and a private receipt download. Project reset and QC refresh clear review state; stale responses are ignored. Server API remains authoritative. No persistent history, derivative approval or publication gate. Source integration only; browser and full runtime tests not executed.
+
 ## R037 server-side review checkpoint
 
 R037 follow-up (20 December 2026): current-draft editorial review API implemented at /timeline/editorial-review. QC endpoint returns canonical report SHA-256; review recomputes QC from pinned server media, checks exact hashes and attestations, and rechecks active pins under worker lock. Receipt is private, nonpersistent and does not authorize publication. API source integration not executed in full runtime; UI, persistent history and final derivative review remain pending.

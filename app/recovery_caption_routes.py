@@ -67,6 +67,16 @@ class QualityControl(r.Command):
     draft_receipt_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
 
 
+class EditorialReview(QualityControl):
+    media_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    qc_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    full_watch: StrictBool
+    all_audio_reviewed: StrictBool
+    captions_reviewed: StrictBool
+    graphics_reviewed: StrictBool
+    acknowledged_warnings: list[str] = Field(max_length=100)
+
+
 class DubProject(r.Command):
     include_quality_control: StrictBool = False
     overlays: list[Graphic] = Field(default_factory=list,max_length=8)
@@ -139,9 +149,31 @@ def register(app):
                     c.execute('BEGIN');fresh,active,_,_,_=visuals.state(c,project_id)
                     if active['receipt_sha256']!=body.expected_snapshot_sha256 or fresh['draft_receipt_sha256']!=body.draft_receipt_sha256:
                         r.fail('Current media changed; reload timeline')
-                return {**report,'project_id':project_id,'narration_receipt_sha256':body.expected_snapshot_sha256,'draft_receipt_sha256':body.draft_receipt_sha256,'reviewer':body.reviewer,'note':body.note}
+                from . import recovery_editorial as editorial
+                return {**report,'qc_sha256':editorial.digest(package.canonical(report)),'project_id':project_id,'narration_receipt_sha256':body.expected_snapshot_sha256,'draft_receipt_sha256':body.draft_receipt_sha256,'reviewer':body.reviewer,'note':body.note}
             except (ValueError,KeyError,TypeError,AttributeError,OSError,OverflowError,subprocess.SubprocessError):
                 r.fail('Media quality analysis failed; check current media and local tools')
+
+    @app.post(root+'/editorial-review')
+    def editorial_review(project_id:str,body:EditorialReview,response:Response):
+        from . import recovery_editorial as editorial, recovery_media_qc as qc, recovery_caption_delivery as package
+        response.headers['Cache-Control']='no-store'
+        if not body.owner_confirmed:
+            r.fail('Explicit owner review required')
+        with worker_lock():
+            try:
+                with db.read() as c:
+                    c.execute('BEGIN');view,row,doc,_,draft=visuals.state(c,project_id)
+                    package.delivery(project_id,view,row,doc,draft,body.expected_snapshot_sha256,body.draft_receipt_sha256)
+                report=qc.analyze(draft['mp4'],doc,row['captions'],None,visuals.executable('ffmpeg'),visuals.executable('ffprobe'))
+                receipt=editorial.review(draft['mp4'],package.canonical(report),body.model_dump())
+                with db.read() as c:
+                    c.execute('BEGIN');fresh,active,_,_,_=visuals.state(c,project_id)
+                    if active['receipt_sha256']!=body.expected_snapshot_sha256 or fresh['draft_receipt_sha256']!=body.draft_receipt_sha256:
+                        r.fail('Current media changed; reload timeline')
+                return {**receipt,'project_id':project_id,'narration_receipt_sha256':body.expected_snapshot_sha256,'draft_receipt_sha256':body.draft_receipt_sha256}
+            except (ValueError,KeyError,TypeError,AttributeError,OSError,OverflowError,subprocess.SubprocessError):
+                r.fail('Editorial review failed; refresh QC and confirm every review item')
 
     @app.post(root+'/graphics')
     def graphics(project_id:str,body:Graphics):

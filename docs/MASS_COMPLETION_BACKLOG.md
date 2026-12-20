@@ -1,3 +1,7 @@
+## R037 server-side review checkpoint
+
+R037 follow-up (20 December 2026): current-draft editorial review API implemented at /timeline/editorial-review. QC endpoint returns canonical report SHA-256; review recomputes QC from pinned server media, checks exact hashes and attestations, and rechecks active pins under worker lock. Receipt is private, nonpersistent and does not authorize publication. API source integration not executed in full runtime; UI, persistent history and final derivative review remain pending.
+
 ## R037 partial checkpoint
 
 R037 partial (20 December 2026): hash-bound private editorial receipt core implemented; five isolated checks passed using synthetic byte fixtures. No API/UI, authenticated review, persistent history or release gate yet. Full regression unavailable; no publication authority.
